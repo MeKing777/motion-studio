@@ -522,6 +522,9 @@
 		opts = opts || {};
 		cleanup(el);
 		if (!opts.skipContent) applyContent(el, rule.content);
+		if (el.matches && el.matches('.ms-woo-shop')) el._msWooConfig = rule.shop || {};
+		if (el.matches && el.matches('.ms-woo-account')) el._msWooAccountConfig = rule.account || {};
+		if (el.matches && (el.matches('.ms-navbar, [data-ms-slider], .ms-woo-shop, .ms-woo-categories, .ms-woo-account'))) initWidgets(el);
 		applyLink(el, rule.link);
 		applyMenu(el, rule.menu);
 		applyPopup(el, rule.popup);
@@ -698,7 +701,7 @@
 		if (f.getAttribute('src') !== src) f.setAttribute('src', src);
 	}
 	function applyMenu(el, m) {
-		if (!m || !m.mobile) return;
+		if (!m || !m.mobile || (el.closest && el.closest('.ms-navbar'))) return;
 		el.setAttribute('data-ms-mmenu', m.mobile);
 		var b = document.createElement('button');
 		b.type = 'button'; b.className = 'ms-burger'; b.setAttribute('aria-label', 'Menu'); b.setAttribute('aria-expanded', 'false');
@@ -852,6 +855,430 @@
 		if (root.matches && root.matches('.ms-countdown[data-ms-countdown]')) initCountdown(root);
 		qsa('.ms-search', root).forEach(function (el) { if (!el.firstChild) applySearch(el, el._msSearchCfg || {}); });
 		if (root.matches && root.matches('.ms-search') && !root.firstChild) applySearch(root, root._msSearchCfg || {});
+		qsa('.ms-navbar', root).forEach(function (el) { initNavbar(el); });
+		if (root.matches && root.matches('.ms-navbar')) initNavbar(root);
+		qsa('.ms-link-menu', root).forEach(function (el) { normalizeMotionNav(el); });
+		if (root.matches && root.matches('.ms-link-menu')) normalizeMotionNav(root);
+		qsa('[data-ms-slider]', root).forEach(function (el) { initSlider(el); });
+		if (root.matches && root.matches('[data-ms-slider]')) initSlider(root);
+		qsa('.ms-woo-shop', root).forEach(function (el) { initWooShop(el); });
+		if (root.matches && root.matches('.ms-woo-shop')) initWooShop(root);
+		qsa('.ms-woo-categories', root).forEach(function (el) { initWooCategories(el); });
+		if (root.matches && root.matches('.ms-woo-categories')) initWooCategories(root);
+		qsa('.ms-woo-account', root).forEach(function (el) { initWooAccount(el); });
+		if (root.matches && root.matches('.ms-woo-account')) initWooAccount(root);
+		if ((root.matches && root.matches('.ms-woo-cart')) || qsa('.ms-woo-cart', root).length) updateWooCart();
+	}
+	function initWooAccount(el) {
+		var config = el._msWooAccountConfig || {};
+		qsa('[data-ms-account-card]', el).forEach(function (card) {
+			card.hidden = config[card.dataset.msAccountCard] === false;
+		});
+	}
+	function initNavbar(el) {
+		var button = el.querySelector('.ms-navbar-toggle'), links = el.querySelector('.ms-navbar-links');
+		if (!button || !links || el._msNavToggle) return;
+		normalizeMotionNav(links);
+		el._msNavToggle = button;
+		if (!links.id) links.id = 'ms-nav-' + Math.random().toString(36).slice(2, 9);
+		button.setAttribute('aria-controls', links.id);
+		function setOpen(open) {
+			el.classList.toggle('is-open', open);
+			button.setAttribute('aria-expanded', String(open));
+			button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+		}
+		function toggle() { setOpen(!el.classList.contains('is-open')); }
+		function closeOnLink(e) { if (e.target.closest && e.target.closest('a')) setOpen(false); }
+		function closeOnEscape(e) { if (e.key === 'Escape' && el.classList.contains('is-open')) { setOpen(false); button.focus(); } }
+		button.addEventListener('click', toggle);
+		links.addEventListener('click', closeOnLink);
+		document.addEventListener('keydown', closeOnEscape);
+		onCleanup(el, function () {
+			button.removeEventListener('click', toggle);
+			links.removeEventListener('click', closeOnLink);
+			document.removeEventListener('keydown', closeOnEscape);
+			el.classList.remove('is-open'); el._msNavToggle = null;
+		});
+	}
+	function normalizeMotionNav(root) {
+		var seenHome = false;
+		Array.prototype.slice.call(root.children || []).forEach(function (item) {
+			var link = item.tagName === 'A' ? item : item.querySelector && item.querySelector('a');
+			if (!link || String(link.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase() !== 'home') return;
+			if (seenHome) item.remove(); else seenHome = true;
+		});
+	}
+	function initSlider(el) {
+		if (el._msSliderOff) return;
+		var slides = qsa('.ms-slide', el), dots = el.querySelector('[data-ms-dots]');
+		if (slides.length < 2 || !dots) return;
+		var index = Math.max(0, slides.findIndex(function (s) { return s.classList.contains('is-active'); }));
+		var prev = el.querySelector('[data-ms-prev]'), next = el.querySelector('[data-ms-next]'), pause = el.querySelector('[data-ms-pause]');
+		var buttons = [], dotHandlers = [], hover = false, focused = false, manuallyPaused = false, hidden = document.hidden;
+		dots.textContent = '';
+		slides.forEach(function (slide, i) {
+			var dot = document.createElement('button');
+			dot.type = 'button'; dot.className = 'ms-slider-dot'; dot.setAttribute('aria-label', 'Show slide ' + (i + 1));
+			var dotClick = function () { show(i); };
+			dot.addEventListener('click', dotClick); dotHandlers.push(dotClick);
+			dots.appendChild(dot); buttons.push(dot);
+		});
+		function show(n) {
+			index = (n + slides.length) % slides.length;
+			slides.forEach(function (slide, i) {
+				slide.classList.toggle('is-active', i === index);
+				slide.setAttribute('aria-hidden', String(i !== index));
+			});
+			buttons.forEach(function (dot, i) {
+				dot.classList.toggle('is-active', i === index);
+				if (i === index) dot.setAttribute('aria-current', 'true'); else dot.removeAttribute('aria-current');
+			});
+		}
+		function back() { show(index - 1); }
+		function forward() { show(index + 1); }
+		function syncPause() {
+			if (pause) {
+				var stopped = manuallyPaused || hover || focused || hidden;
+				pause.textContent = manuallyPaused ? '▶' : 'Ⅱ';
+				pause.setAttribute('aria-label', manuallyPaused ? 'Play slideshow' : 'Pause slideshow');
+				pause.setAttribute('aria-pressed', String(manuallyPaused));
+				el.classList.toggle('is-paused', stopped);
+			}
+		}
+		function togglePause() { manuallyPaused = !manuallyPaused; syncPause(); }
+		function enter() { hover = true; syncPause(); }
+		function leave() { hover = false; syncPause(); }
+		function focusIn() { focused = true; syncPause(); }
+		function focusOut(e) { if (!el.contains(e.relatedTarget)) { focused = false; syncPause(); } }
+		function visibility() { hidden = document.hidden; syncPause(); }
+		if (prev) prev.addEventListener('click', back);
+		if (next) next.addEventListener('click', forward);
+		if (pause) pause.addEventListener('click', togglePause);
+		el.addEventListener('mouseenter', enter); el.addEventListener('mouseleave', leave);
+		el.addEventListener('focusin', focusIn); el.addEventListener('focusout', focusOut);
+		document.addEventListener('visibilitychange', visibility);
+		show(index); syncPause();
+		var delay = num(el.getAttribute('data-ms-autoplay'), 0), timer = 0;
+		if (!REDUCED && delay >= 2000) timer = setInterval(function () {
+			if (!manuallyPaused && !hover && !focused && !hidden && !document.hidden) forward();
+		}, delay);
+		if (pause && !timer) pause.hidden = true;
+		el._msSliderOff = function () {
+			clearInterval(timer);
+			if (prev) prev.removeEventListener('click', back);
+			if (next) next.removeEventListener('click', forward);
+			if (pause) pause.removeEventListener('click', togglePause);
+			el.removeEventListener('mouseenter', enter); el.removeEventListener('mouseleave', leave);
+			el.removeEventListener('focusin', focusIn); el.removeEventListener('focusout', focusOut);
+			document.removeEventListener('visibilitychange', visibility);
+			buttons.forEach(function (dot, i) { dot.removeEventListener('click', dotHandlers[i]); });
+			el._msSliderOff = null;
+		};
+		onCleanup(el, function () { if (el._msSliderOff) el._msSliderOff(); });
+	}
+	var wooNonce = DATA.storeApiNonce || '', wooCategoriesPromise = null, wooCartPromise = null;
+	function wooUrl(path) {
+		var root = String(DATA.storeApiRoot || '').replace(/\/+$/, '');
+		return root ? root + '/' + String(path || '').replace(/^\/+/, '') : '';
+	}
+	function wooGet(path, headers) {
+		var url = wooUrl(path);
+		if (!url) return Promise.reject(new Error('WooCommerce is not active.'));
+		return fetch(url, { credentials: 'same-origin', headers: headers || {} }).then(function (r) {
+			return r.json().then(function (data) { if (!r.ok) throw new Error(data && data.message || 'Store request failed.'); return data; });
+		});
+	}
+	function wooGetPaged(path) {
+		var url = wooUrl(path);
+		if (!url) return Promise.reject(new Error('WooCommerce is not active.'));
+		return fetch(url, { credentials: 'same-origin' }).then(function (r) {
+			var totalPages = Math.max(1, parseInt(r.headers.get('X-WP-TotalPages') || '1', 10) || 1);
+			return r.json().then(function (data) {
+				if (!r.ok) throw new Error(data && data.message || 'Store request failed.');
+				return { items: data, totalPages: totalPages };
+			});
+		});
+	}
+	function wooPost(path, body) {
+		var url = wooUrl(path);
+		if (!url) return Promise.reject(new Error('WooCommerce is not active.'));
+		return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Nonce': wooNonce }, body: JSON.stringify(body || {}) })
+			.then(function (r) {
+				wooNonce = r.headers.get('Nonce') || wooNonce;
+				return r.json().then(function (data) { if (!r.ok) throw new Error(data && data.message || 'Cart request failed.'); return data; });
+			});
+	}
+	function wooCategories() {
+		if (!wooCategoriesPromise) wooCategoriesPromise = wooGet('products/categories?per_page=100&hide_empty=true').then(function (list) {
+			return Array.isArray(list) ? list : [];
+		}).catch(function (e) { wooCategoriesPromise = null; throw e; });
+		return wooCategoriesPromise;
+	}
+	function wooCartCount(cart) {
+		if (!cart) return 0;
+		if (cart.items_count != null) return num(cart.items_count, 0);
+		return (cart.items || []).reduce(function (n, item) { return n + num(item.quantity, 0); }, 0);
+	}
+	function setWooCartCount(cart) {
+		var count = String(wooCartCount(cart));
+		qsa('.ms-woo-cart-count').forEach(function (el) { el.textContent = count; });
+	}
+	function updateWooCart() {
+		if (!wooUrl('cart')) return Promise.resolve();
+		if (!wooCartPromise) wooCartPromise = wooGet('cart', { 'Nonce': wooNonce }).then(function (cart) { setWooCartCount(cart); return cart; }).catch(function () { wooCartPromise = null; });
+		return wooCartPromise;
+	}
+	function wooPrice(prices, field) {
+		prices = prices || {};
+		var minor = Math.max(0, Math.min(4, num(prices.currency_minor_unit, 2)));
+		var raw = Number(prices[field || 'price'] || 0) / Math.pow(10, minor);
+		var pieces = raw.toFixed(minor).split('.');
+		var whole = pieces[0].replace(/\B(?=(\d{3})+(?!\d))/g, prices.currency_thousand_separator || ',');
+		return (prices.currency_prefix || prices.currency_symbol || '') + whole + (minor ? (prices.currency_decimal_separator || '.') + pieces[1] : '') + (prices.currency_suffix || '');
+	}
+	function wooCard(product, config) {
+		config = config || {};
+		var card = document.createElement('article'); card.className = 'ms-product-card';
+		var link = document.createElement('a'); link.className = 'ms-product-image-link'; link.href = safeHref(product.permalink) || '#';
+		var image = product.images && product.images[0];
+		if (image && safeHref(image.src)) {
+			var img = document.createElement('img'); img.src = safeHref(image.src); img.alt = String(image.alt || product.name || ''); img.loading = 'lazy'; link.appendChild(img);
+		} else {
+			var ph = document.createElement('span'); ph.className = 'ms-product-image-empty'; ph.textContent = 'Image coming soon'; link.appendChild(ph);
+		}
+		if (product.on_sale) { var sale = document.createElement('span'); sale.className = 'ms-product-sale'; sale.textContent = 'Sale'; link.appendChild(sale); }
+		card.appendChild(link);
+		var body = document.createElement('div'); body.className = 'ms-product-info';
+		var titleLink = document.createElement('a'); titleLink.className = 'ms-product-title'; titleLink.href = safeHref(product.permalink) || '#'; titleLink.textContent = String(product.name || 'Product'); body.appendChild(titleLink);
+		var rating = num(product.average_rating, 0), reviews = num(product.review_count, 0);
+		if (config.ratings === true && reviews > 0) {
+			var stars = document.createElement('span'); stars.className = 'ms-product-rating'; stars.setAttribute('aria-label', 'Rated ' + rating + ' out of 5 from ' + reviews + ' reviews');
+			stars.textContent = '★'.repeat(Math.round(rating)) + '☆'.repeat(5 - Math.round(rating)); body.appendChild(stars);
+		}
+		var price = document.createElement('div'); price.className = 'ms-product-price';
+		if (product.on_sale && product.prices && product.prices.regular_price !== product.prices.price) {
+			var oldPrice = document.createElement('del'); oldPrice.textContent = wooPrice(product.prices, 'regular_price'); price.appendChild(oldPrice);
+		}
+		var nowPrice = document.createElement('strong'); nowPrice.textContent = (product.type === 'variable' ? 'From ' : '') + wooPrice(product.prices, 'price'); price.appendChild(nowPrice); body.appendChild(price);
+		var actions = document.createElement('div'); actions.className = 'ms-product-actions';
+		if (product.type === 'simple' && product.is_purchasable && product.is_in_stock) {
+			var add = document.createElement('button'); add.type = 'button'; add.className = 'ms-btn-el ms-product-add'; add.dataset.msWooAdd = String(product.id); add.textContent = 'Add to cart'; actions.appendChild(add);
+		} else {
+			var view = document.createElement('a'); view.className = 'ms-btn-el ms-product-view'; view.href = safeHref(product.permalink) || '#';
+			view.textContent = product.is_in_stock === false ? 'Out of stock' : (product.type === 'variable' ? 'Choose options' : 'View product'); actions.appendChild(view);
+		}
+		body.appendChild(actions); card.appendChild(body);
+		return card;
+	}
+	function initWooShop(el) {
+		if (el._msWooOff) return;
+		var products = el.querySelector('[data-ms-woo-products]'), status = el.querySelector('[data-ms-shop-status]');
+		var search = el.querySelector('[data-ms-shop-search]'), searchMode = el.querySelector('[data-ms-shop-search-mode]');
+		var category = el.querySelector('[data-ms-shop-category]'), subcategory = el.querySelector('[data-ms-shop-subcategory]'), sort = el.querySelector('[data-ms-shop-sort]');
+		var minPrice = el.querySelector('[data-ms-shop-min]'), maxPrice = el.querySelector('[data-ms-shop-max]');
+		var onSale = el.querySelector('[data-ms-shop-sale]'), inStock = el.querySelector('[data-ms-shop-stock]');
+		var searchWrap = el.querySelector('[data-ms-shop-search-wrap]'), categoryBrowser = el.querySelector('.ms-shop-category-browser');
+		var clearFilters = el.querySelector('[data-ms-shop-clear]');
+		var pager = el.querySelector('[data-ms-shop-pager]'), prevPage = el.querySelector('[data-ms-shop-prev]'), nextPage = el.querySelector('[data-ms-shop-next]'), pageLabel = el.querySelector('[data-ms-shop-page]');
+		if (!products || !status) return;
+		var config = el._msWooConfig || {};
+		var active = true, timer = 0, request = 0, pageNumber = 1, totalPages = 1, categoriesList = [], categoriesReady = false, pendingCategory = null;
+		if (!wooUrl('products')) { status.textContent = 'Activate WooCommerce to show your products here.'; return; }
+		el.setAttribute('data-ms-count', String(Math.max(1, Math.min(24, num(config.count, num(el.getAttribute('data-ms-count'), 8))))));
+		if (sort && config.orderby) sort.value = config.orderby;
+		if (searchWrap) {
+			searchWrap.hidden = config.search !== true;
+			var searchStyle = ['classic', 'pill', 'underline', 'glass', 'solid'].indexOf(config.searchStyle) > -1 ? config.searchStyle : 'classic';
+			['classic', 'pill', 'underline', 'glass', 'solid'].forEach(function (style) { searchWrap.classList.remove('ms-shop-search--' + style); });
+			searchWrap.classList.add('ms-shop-search--' + searchStyle);
+		}
+		if (searchMode) { searchMode.hidden = config.search !== true; searchMode.value = config.searchMode === 'sku' ? 'sku' : 'name'; }
+		if (category && category.closest('label')) category.closest('label').hidden = config.categories !== true;
+		if (subcategory && subcategory.closest('label')) subcategory.closest('label').hidden = config.categories !== true || config.subcategories !== true;
+		if (categoryBrowser) categoryBrowser.hidden = config.categoryCards !== true;
+		qsa('[data-ms-shop-filter="price"]', el).forEach(function (field) { field.hidden = config.priceFilter !== true; });
+		qsa('[data-ms-shop-filter="sale"]', el).forEach(function (field) { field.hidden = config.saleFilter !== true; });
+		qsa('[data-ms-shop-filter="stock"]', el).forEach(function (field) { field.hidden = config.stockFilter !== true; });
+		function showStatus(message) { status.textContent = message; status.hidden = false; }
+		function categoryById(id) { return categoriesList.filter(function (item) { return String(item.id) === String(id); })[0] || null; }
+		function descendants(id) {
+			var ids = [], seen = Object.create(null);
+			function walk(parentId) {
+				if (seen[String(parentId)]) return; seen[String(parentId)] = true;
+				categoriesList.forEach(function (item) {
+					if (String(item.parent || 0) === String(parentId) && !seen[String(item.id)]) { ids.push(String(item.id)); walk(item.id); }
+				});
+			}
+			ids.push(String(id)); walk(id); return ids;
+		}
+		function syncCategoryCards() {
+			var selected = subcategory && subcategory.value ? subcategory.value : (category && category.value ? category.value : '');
+			qsa('[data-ms-woo-category]', el).forEach(function (card) {
+				var on = selected === card.dataset.msWooCategory;
+				card.classList.toggle('is-selected', on);
+				if (on) card.setAttribute('aria-current', 'true'); else card.removeAttribute('aria-current');
+			});
+		}
+		function updateSubcategories() {
+			if (!subcategory) return;
+			while (subcategory.options.length > 1) subcategory.remove(1);
+			var rootId = category && category.value, root = categoryById(rootId), seen = Object.create(null), found = false;
+			function addChildren(parentId, depth) {
+				categoriesList.forEach(function (item) {
+					if (String(item.parent || 0) !== String(parentId) || seen[String(item.id)]) return;
+					seen[String(item.id)] = true; found = true;
+					var option = document.createElement('option'); option.value = String(item.id); option.textContent = new Array(depth + 1).join('— ') + (item.name || 'Subcategory'); subcategory.appendChild(option);
+					addChildren(item.id, depth + 1);
+				});
+			}
+			if (root) addChildren(root.id, 1);
+			subcategory.disabled = !root || !found;
+			if (subcategory.closest('label')) subcategory.closest('label').classList.toggle('is-disabled', subcategory.disabled);
+		}
+		function setCategory(id) {
+			if (!categoriesReady) { pendingCategory = String(id || ''); return; }
+			var item = id ? categoryById(id) : null, root = item;
+			while (root && root.parent && categoryById(root.parent)) root = categoryById(root.parent);
+			if (category) category.value = root ? String(root.id) : '';
+			updateSubcategories();
+			if (subcategory) subcategory.value = item && root && String(item.id) !== String(root.id) ? String(item.id) : '';
+			syncCategoryCards(); resetLoad();
+		}
+		el._msSetCategory = setCategory;
+		function load() {
+			var id = ++request, params = ['per_page=' + Math.max(1, Math.min(24, num(el.getAttribute('data-ms-count'), 8)))];
+			params.push('page=' + pageNumber);
+			var orderby = sort && sort.value ? sort.value : (el.getAttribute('data-ms-orderby') || 'popularity'), order = 'asc';
+			if (orderby === 'price-desc') { orderby = 'price'; order = 'desc'; }
+			params.push('orderby=' + encodeURIComponent(orderby), 'order=' + order);
+			var chosenCategory = subcategory && subcategory.value ? subcategory.value : (category && category.value ? category.value : '');
+			if (chosenCategory) params.push('category=' + encodeURIComponent(descendants(chosenCategory).join(',')), 'category_operator=in');
+			if (search && search.value.trim()) params.push((searchMode && searchMode.value === 'sku' ? 'sku=' : 'search=') + encodeURIComponent(search.value.trim()));
+			var decimals = Math.max(0, Math.min(6, num(DATA.currencyDecimals, 2))), factor = Math.pow(10, decimals);
+			var min = minPrice && minPrice.value.trim() ? Math.round(parseFloat(minPrice.value) * factor) : NaN;
+			var max = maxPrice && maxPrice.value.trim() ? Math.round(parseFloat(maxPrice.value) * factor) : NaN;
+			if (isFinite(min) && min >= 0) params.push('min_price=' + min);
+			if (isFinite(max) && max >= 0) params.push('max_price=' + max);
+			if (onSale && onSale.checked) params.push('on_sale=true');
+			if (inStock && inStock.checked) params.push('stock_status%5B%5D=instock');
+			showStatus('Loading products…'); products.textContent = '';
+			wooGetPaged('products?' + params.join('&')).then(function (result) {
+				if (!active || id !== request) return;
+				var list = result && result.items;
+				totalPages = Math.max(1, num(result && result.totalPages, 1));
+				products.textContent = '';
+				if (!Array.isArray(list) || !list.length) { showStatus('No products found. Try another search or category.'); updatePager(); return; }
+				list.forEach(function (p) { products.appendChild(wooCard(p, config)); });
+				status.hidden = true; updatePager();
+			}).catch(function () { if (active && id === request) { totalPages = 1; updatePager(); showStatus('Products could not load. Check that WooCommerce is active.'); } });
+		}
+		function updatePager() {
+			if (!pager) return;
+			pager.hidden = totalPages < 2;
+			if (pageLabel) pageLabel.textContent = 'Page ' + pageNumber + ' of ' + totalPages;
+			if (prevPage) prevPage.disabled = pageNumber <= 1;
+			if (nextPage) nextPage.disabled = pageNumber >= totalPages;
+		}
+		function resetLoad() { pageNumber = 1; load(); }
+		function previousPage() { if (pageNumber > 1) { pageNumber--; load(); } }
+		function followingPage() { if (pageNumber < totalPages) { pageNumber++; load(); } }
+		function clearAllFilters() {
+			if (search) search.value = '';
+			if (searchMode) searchMode.value = config.searchMode === 'sku' ? 'sku' : 'name';
+			if (category) category.value = '';
+			if (subcategory) subcategory.value = '';
+			if (minPrice) minPrice.value = '';
+			if (maxPrice) maxPrice.value = '';
+			if (onSale) onSale.checked = false;
+			if (inStock) inStock.checked = false;
+			if (sort) sort.value = config.orderby || 'popularity';
+			updateSubcategories(); syncCategoryCards(); resetLoad();
+		}
+		function searchChanged() { clearTimeout(timer); timer = setTimeout(resetLoad, 250); }
+		function categoryChanged() { if (subcategory) subcategory.value = ''; updateSubcategories(); syncCategoryCards(); resetLoad(); }
+		function addClicked(e) {
+			var button = e.target.closest('[data-ms-woo-add]'); if (!button || !products.contains(button)) return;
+			e.preventDefault(); button.disabled = true; button.textContent = 'Adding…';
+			wooCartPromise = null;
+			wooPost('cart/add-item', { id: parseInt(button.dataset.msWooAdd, 10), quantity: 1 }).then(function (cart) {
+				setWooCartCount(cart); button.textContent = 'Added ✓'; setTimeout(function () { if (button.isConnected) { button.textContent = 'Add to cart'; button.disabled = false; } }, 1400);
+			}).catch(function () { button.textContent = 'Try again'; button.disabled = false; });
+		}
+		if (search) search.addEventListener('input', searchChanged);
+		if (searchMode) searchMode.addEventListener('change', resetLoad);
+		if (minPrice) minPrice.addEventListener('input', searchChanged);
+		if (maxPrice) maxPrice.addEventListener('input', searchChanged);
+		if (onSale) onSale.addEventListener('change', resetLoad);
+		if (inStock) inStock.addEventListener('change', resetLoad);
+		if (category) category.addEventListener('change', categoryChanged);
+		function subcategoryChanged() { syncCategoryCards(); resetLoad(); }
+		if (subcategory) subcategory.addEventListener('change', subcategoryChanged);
+		if (sort) sort.addEventListener('change', resetLoad);
+		if (prevPage) prevPage.addEventListener('click', previousPage);
+		if (nextPage) nextPage.addEventListener('click', followingPage);
+		if (clearFilters) clearFilters.addEventListener('click', clearAllFilters);
+		products.addEventListener('click', addClicked);
+		wooCategories().then(function (list) {
+			if (!active) return;
+			categoriesList = Array.isArray(list) ? list : []; categoriesReady = true;
+			if (category) {
+				while (category.options.length > 1) category.remove(1);
+				categoriesList.filter(function (item) { return !item.parent; }).forEach(function (item) { var option = document.createElement('option'); option.value = String(item.id); option.textContent = item.name || 'Category'; category.appendChild(option); });
+			}
+			updateSubcategories();
+			if (pendingCategory !== null) { var pending = pendingCategory; pendingCategory = null; setCategory(pending); }
+			else resetLoad();
+		}).catch(function () { categoriesReady = true; if (pendingCategory !== null) pendingCategory = null; resetLoad(); });
+		updateWooCart();
+		el._msWooOff = function () {
+			active = false; clearTimeout(timer);
+			if (search) search.removeEventListener('input', searchChanged);
+			if (searchMode) searchMode.removeEventListener('change', resetLoad);
+			if (minPrice) minPrice.removeEventListener('input', searchChanged);
+			if (maxPrice) maxPrice.removeEventListener('input', searchChanged);
+			if (onSale) onSale.removeEventListener('change', resetLoad);
+			if (inStock) inStock.removeEventListener('change', resetLoad);
+			if (category) category.removeEventListener('change', categoryChanged);
+			if (subcategory) subcategory.removeEventListener('change', subcategoryChanged);
+			if (sort) sort.removeEventListener('change', resetLoad);
+			if (prevPage) prevPage.removeEventListener('click', previousPage);
+			if (nextPage) nextPage.removeEventListener('click', followingPage);
+			if (clearFilters) clearFilters.removeEventListener('click', clearAllFilters);
+			products.removeEventListener('click', addClicked); el._msWooOff = null; el._msSetCategory = null;
+		};
+		onCleanup(el, function () { if (el._msWooOff) el._msWooOff(); });
+	}
+	function initWooCategories(el) {
+		if (el._msWooCategoriesReady) return;
+		el._msWooCategoriesReady = true;
+		if (!wooUrl('products/categories')) { el.textContent = 'Activate WooCommerce to show product categories.'; return; }
+		el.textContent = 'Loading categories…';
+		function filterShopCategory(e) {
+			var link = e.target.closest && e.target.closest('[data-ms-woo-category]');
+			if (!link || !el.contains(link)) return;
+			var shop = el.closest('.ms-woo-shop'), shops = qsa('.ms-woo-shop');
+			if (!shop && shops.length === 1) shop = shops[0];
+			if (!shop || typeof shop._msSetCategory !== 'function') return;
+			e.preventDefault(); shop._msSetCategory(link.dataset.msWooCategory);
+			shop.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		}
+		wooCategories().then(function (list) {
+			if (!el.isConnected) return;
+			el.textContent = '';
+			if (!list.length) { el.textContent = 'Add product categories in WooCommerce to show them here.'; return; }
+			list.forEach(function (item) {
+				var a = document.createElement('a'); a.className = 'ms-woo-category'; a.href = safeHref(item.permalink) || '#';
+				a.dataset.msWooCategory = String(item.id);
+				if (item.parent) a.classList.add('is-subcategory');
+				if (item.image && safeHref(item.image.src)) { var img = document.createElement('img'); img.src = safeHref(item.image.thumbnail || item.image.src); img.alt = ''; img.loading = 'lazy'; a.appendChild(img); }
+				var name = document.createElement('strong'); name.textContent = item.name || 'Category'; a.appendChild(name);
+				var count = document.createElement('small'); count.textContent = String(item.count || 0) + ' products'; a.appendChild(count);
+				el.appendChild(a);
+			});
+			el.addEventListener('click', filterShopCategory);
+			el._msWooCategoryOff = function () { el.removeEventListener('click', filterShopCategory); el._msWooCategoryOff = null; el._msWooCategoriesReady = false; };
+			onCleanup(el, function () { if (el._msWooCategoryOff) el._msWooCategoryOff(); });
+		}).catch(function () { if (el.isConnected) el.textContent = 'Categories could not load. Check that WooCommerce is active.'; });
 	}
 
 	/* ------------------------------------------------------------------ *

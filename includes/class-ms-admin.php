@@ -53,16 +53,35 @@ class MS_Admin {
 
 	public static function handle_settings() {
 		self::check( 'ms_settings' );
-		$old   = MS_Store::settings();
-		$key   = isset( $_POST['gemini_key'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['gemini_key'] ) ) ) : '';
-		$key   = ! empty( $_POST['gemini_clear'] ) ? '' : ( '' !== $key ? $key : $old['gemini_key'] );
-		$model = isset( $_POST['gemini_model'] ) ? strtolower( trim( sanitize_text_field( wp_unslash( $_POST['gemini_model'] ) ) ) ) : '';
-		$model = preg_match( '/^[a-z0-9.\-]{3,60}$/', $model ) ? $model : 'gemini-2.5-flash';
+		$old      = MS_Store::settings();
+		$preset   = isset( $_POST['ai_preset'] ) ? sanitize_key( wp_unslash( $_POST['ai_preset'] ) ) : MS_Store::ai_preset();
+		$preset   = in_array( $preset, array( 'gemini', 'openrouter', 'ollama', 'custom' ), true ) ? $preset : 'gemini';
+		$provider = 'gemini' === $preset ? 'gemini' : 'openai';
+		$key      = isset( $_POST['ai_api_key'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['ai_api_key'] ) ) ) : '';
+		$clear    = ! empty( $_POST['ai_clear'] );
+		$old_key  = 'gemini' === $provider ? (string) $old['gemini_key'] : (string) $old['compatible_key'];
+		$key      = $clear ? '' : ( '' !== $key ? $key : $old_key );
+		$key      = strlen( $key ) <= 500 && ! preg_match( '/[\r\n\x00-\x1F\x7F]/', $key ) ? $key : '';
+		$model    = isset( $_POST['ai_model'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['ai_model'] ) ) ) : '';
+		if ( '' === $model ) {
+			$model = 'gemini' === $provider ? $old['gemini_model'] : $old['compatible_model'];
+		}
+		$model = preg_match( '/^[A-Za-z0-9][A-Za-z0-9._:\/\-]{0,119}$/', $model ) ? $model : ( 'gemini' === $provider ? 'gemini-3.5-flash-lite' : 'llama3.2:3b' );
+		$base  = isset( $_POST['ai_base_url'] ) ? esc_url_raw( trim( sanitize_text_field( wp_unslash( $_POST['ai_base_url'] ) ) ), array( 'http', 'https' ) ) : '';
+		$parts = $base ? wp_parse_url( $base ) : false;
+		if ( ! $parts || empty( $parts['host'] ) || ! in_array( isset( $parts['scheme'] ) ? strtolower( $parts['scheme'] ) : '', array( 'http', 'https' ), true ) || isset( $parts['user'] ) || isset( $parts['pass'] ) || isset( $parts['query'] ) || isset( $parts['fragment'] ) ) {
+			$base = 'http://127.0.0.1:11434/v1';
+		}
 		update_option(
 			'ms_settings',
 			array(
-				'gemini_key'   => preg_match( '/^[A-Za-z0-9._\-]{10,200}$/', $key ) ? $key : '',
-				'gemini_model' => $model,
+				'gemini_key'   => 'gemini' === $provider ? $key : (string) $old['gemini_key'],
+				'gemini_model' => 'gemini' === $provider ? $model : $old['gemini_model'],
+				'compatible_model' => 'openai' === $provider ? $model : $old['compatible_model'],
+				'compatible_key' => 'openai' === $provider ? $key : (string) $old['compatible_key'],
+				'ai_provider'  => $provider,
+				'ai_preset'    => $preset,
+				'ai_base_url'  => untrailingslashit( $base ),
 				'reduced' => empty( $_POST['reduced'] ) ? 0 : 1,
 				'mobile'  => empty( $_POST['mobile'] ) ? 0 : 1,
 				'offset'  => isset( $_POST['offset'] ) ? max( 0, min( 0.9, (float) $_POST['offset'] ) ) : 0.15,
@@ -94,7 +113,7 @@ class MS_Admin {
 		$out = array(
 			'plugin'   => 'motion-studio',
 			'version'  => MS_VERSION,
-			'settings' => array_diff_key( MS_Store::settings(), array( 'gemini_key' => 1 ) ), // never export secrets.
+			'settings' => array_diff_key( MS_Store::settings(), array( 'gemini_key' => 1, 'compatible_key' => 1 ) ), // never export secrets.
 			'global'   => MS_Store::get_global(),
 			'pages'    => array(),
 		);
@@ -175,6 +194,8 @@ class MS_Admin {
 				</form>
 			</div>
 
+			<?php MS_Site_Kits::render_card(); ?>
+
 			<div class="card" style="max-width:820px">
 				<h2>Edited pages</h2>
 				<table class="widefat striped">
@@ -207,12 +228,20 @@ class MS_Admin {
 					<p><label><input type="checkbox" name="reduced" value="1" <?php checked( $s['reduced'] ); ?>> Respect visitors’ “reduce motion” system setting (recommended for accessibility)</label></p>
 					<p><label><input type="checkbox" name="mobile" value="1" <?php checked( $s['mobile'] ); ?>> Run animations &amp; FX on phones</label></p>
 					<p><label>Default scroll trigger point <input type="number" step="0.05" min="0" max="0.9" name="offset" value="<?php echo esc_attr( $s['offset'] ); ?>" style="width:80px"></label> <span class="description">(0 = as soon as visible, 0.5 = half visible)</span></p>
-					<h3>AI assistant (Google Gemini)</h3>
-					<p><label>API key <input type="password" name="gemini_key" value="" autocomplete="new-password" style="min-width:320px" placeholder="<?php echo MS_Store::gemini_key() ? esc_attr( '•••••••• (saved – leave empty to keep)' ) : 'Paste your Gemini API key'; ?>"></label>
-					<?php if ( defined( 'MS_GEMINI_KEY' ) ) : ?><span class="description">A key is defined in wp-config.php and is used instead.</span><?php endif; ?></p>
-					<p><label>Model <input type="text" name="gemini_model" value="<?php echo esc_attr( $s['gemini_model'] ); ?>" style="width:200px"></label></p>
-					<p><label><input type="checkbox" name="gemini_clear" value="1"> Remove the saved key</label></p>
-					<p class="description">The key stays on your server – it is never sent to visitors or to the editor in the browser. You can also define <code>MS_GEMINI_KEY</code> in wp-config.php.</p>
+					<h3>AI assistant</h3>
+					<p><label>AI service <select name="ai_preset" id="ms-ai-provider">
+						<option value="gemini" <?php selected( MS_Store::ai_preset(), 'gemini' ); ?>>Google Gemini API (free tier)</option>
+						<option value="openrouter" <?php selected( MS_Store::ai_preset(), 'openrouter' ); ?>>OpenRouter (free model router)</option>
+						<option value="ollama" <?php selected( MS_Store::ai_preset(), 'ollama' ); ?>>Ollama (run models on my computer)</option>
+						<option value="custom" <?php selected( MS_Store::ai_preset(), 'custom' ); ?>>Custom OpenAI-compatible API</option>
+					</select></label></p>
+					<p id="ms-ai-base-row"><label>API base URL <input type="url" name="ai_base_url" value="<?php echo esc_attr( $s['ai_base_url'] ); ?>" data-base-openrouter="https://openrouter.ai/api/v1" data-base-ollama="http://127.0.0.1:11434/v1" style="min-width:320px" placeholder="http://127.0.0.1:11434/v1"></label><br><span class="description">Filled automatically for OpenRouter and Ollama. For custom services, enter their OpenAI-compatible API URL.</span></p>
+					<p><label>Model <input type="text" id="ms-ai-model" name="ai_model" value="<?php echo esc_attr( MS_Store::ai_model() ); ?>" data-model-gemini="<?php echo esc_attr( $s['gemini_model'] ); ?>" data-model-openrouter="openrouter/free" data-model-ollama="llama3.2:3b" data-model-custom="<?php echo esc_attr( $s['compatible_model'] ); ?>" style="width:260px"></label> <span class="description">The free OpenRouter router chooses an eligible free text model each request. You can also enter a specific model ID supported by your selected service.</span></p>
+					<p><label>API key <input type="password" name="ai_api_key" value="" autocomplete="new-password" style="min-width:320px" placeholder="<?php echo MS_Store::ai_key() ? esc_attr( '•••••••• (saved – leave empty to keep)' ) : ( 'gemini' === MS_Store::ai_provider() ? 'Paste your Gemini API key' : ( 'ollama' === MS_Store::ai_preset() ? 'Not required for local Ollama' : 'Paste your provider API key' ) ); ?>" data-placeholder-gemini="<?php echo ( ( defined( 'MS_AI_API_KEY' ) && MS_AI_API_KEY ) || MS_Store::gemini_key() ) ? esc_attr( '•••••••• (saved – leave empty to keep)' ) : esc_attr( 'Paste your Gemini API key' ); ?>" data-placeholder-openrouter="<?php echo ( ( defined( 'MS_AI_API_KEY' ) && MS_AI_API_KEY ) || ! empty( $s['compatible_key'] ) ) ? esc_attr( '•••••••• (saved – leave empty to keep)' ) : esc_attr( 'Paste your OpenRouter API key' ); ?>" data-placeholder-ollama="<?php echo ( defined( 'MS_AI_API_KEY' ) || ! empty( $s['compatible_key'] ) ) ? esc_attr( '•••••••• (saved – leave empty to keep)' ) : esc_attr( 'Not required for local Ollama' ); ?>" data-placeholder-custom="<?php echo ( ( defined( 'MS_AI_API_KEY' ) && MS_AI_API_KEY ) || ! empty( $s['compatible_key'] ) ) ? esc_attr( '•••••••• (saved – leave empty to keep)' ) : esc_attr( 'Paste your provider API key if required' ); ?>"></label></p>
+					<p><label><input type="checkbox" name="ai_clear" value="1"> Remove the saved API key</label></p>
+					<p class="description">The key stays on your server. Gemini and OpenRouter require an account and API key; their free quotas and models can change. OpenRouter’s free router is limited and may be busy. Ollama is free to run locally without a key: install it on the same machine as WordPress and download the model you want. AI prompts, selected text, and editor context are sent to the chosen provider when you use AI.</p>
+					<?php if ( defined( 'MS_AI_API_KEY' ) || ( 'gemini' === MS_Store::ai_provider() && defined( 'MS_GEMINI_KEY' ) ) ) : ?><p class="description">An API key constant is defined in wp-config.php and takes precedence over the saved key.</p><?php endif; ?>
+					<script>(function(){var p=document.getElementById('ms-ai-provider'),m=document.getElementById('ms-ai-model'),k=document.querySelector('input[name="ai_api_key"]'),u=document.querySelector('input[name="ai_base_url"]'),r=document.getElementById('ms-ai-base-row');if(!p||!m)return;p.addEventListener('change',function(){var v=p.value;m.value=m.getAttribute('data-model-'+v)||'';if(k)k.placeholder=k.getAttribute('data-placeholder-'+v)||'';if(u&&v!=='gemini'){var b=u.getAttribute('data-base-'+v);if(b)u.value=b;}if(r)r.style.display=v==='gemini'?'none':'';});if(r&&p.value==='gemini')r.style.display='none';})();</script>
 					<h3>Security</h3>
 					<p><label><input type="checkbox" name="strict_html" value="1" <?php checked( $s['strict_html'] ); ?>> Always filter HTML saved from the editor (even for administrators who can post unfiltered HTML) – recommended</label></p>
 					<p><label><input type="checkbox" name="delete_data" value="1" <?php checked( $s['delete_data'] ); ?>> Delete all Motion Studio data when the plugin is deleted</label></p>

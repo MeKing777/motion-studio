@@ -56,7 +56,7 @@ class MS_Frontend {
 	}
 
 	private static function has_data( $d ) {
-		return ! empty( $d['rules'] ) || ! empty( $d['ops'] ) || ! empty( $d['connectors'] ) || ! empty( $d['css'] ) || array_filter( (array) $d['site'] );
+		return ! empty( $d['rules'] ) || ! empty( $d['ops'] ) || ! empty( $d['connectors'] ) || ! empty( $d['css'] ) || ! empty( $d['fonts'] ) || ! empty( $d['theme'] ) || array_filter( (array) $d['site'] );
 	}
 
 	public static function enqueue() {
@@ -74,21 +74,36 @@ class MS_Frontend {
 		$runtime_rules = array();
 		foreach ( array_merge( self::$global['rules'], self::$page['rules'] ) as $r ) {
 			unset( $r['style'], $r['text'], $r['label'] );
-			$behaviour = array( 'content', 'anim', 'fx', 'loop', 'link', 'menu', 'popup', 'video', 'countdown', 'search' );
+			$behaviour = array( 'content', 'anim', 'fx', 'loop', 'link', 'menu', 'popup', 'video', 'countdown', 'search', 'shop' );
 			if ( array_filter( array_intersect_key( $r, array_flip( $behaviour ) ) ) ) {
 				$runtime_rules[] = $r;
 			}
 		}
 
+		$settings = MS_Store::settings();
 		$data = array(
 			'frame'    => $frame,
 			'home'     => esc_url_raw( home_url( '/' ) ),
 			'restRoot' => esc_url_raw( rest_url() ),
 			'rules'    => $frame ? array() : $runtime_rules,
-			'settings'   => MS_Store::settings(),
+			// Only expose visitor-facing motion preferences. Never serialize AI keys or admin settings publicly.
+			'settings'   => array(
+				'reduced' => ! empty( $settings['reduced'] ),
+				'mobile'  => ! empty( $settings['mobile'] ),
+				'offset'  => (float) $settings['offset'],
+			),
 			'ops'        => $frame ? array() : array_merge( (array) self::$global['ops'], (array) self::$page['ops'] ),
 			'connectors' => $frame ? array() : array_merge( (array) self::$global['connectors'], (array) self::$page['connectors'] ),
 			'site'       => $frame ? array() : (object) self::$global['site'],
+			'storeApiRoot' => function_exists( 'WC' ) ? esc_url_raw( rest_url( 'wc/store/v1/' ) ) : '',
+			'storeApiNonce' => function_exists( 'WC' ) ? wp_create_nonce( 'wc_store_api' ) : '',
+			'storeCartUrl' => function_exists( 'wc_get_page_permalink' ) ? esc_url_raw( wc_get_page_permalink( 'cart' ) ) : '',
+			'storeAccountUrl' => function_exists( 'wc_get_page_permalink' ) ? esc_url_raw( wc_get_page_permalink( 'myaccount' ) ) : '',
+			'storeAccountOrdersUrl' => function_exists( 'wc_get_account_endpoint_url' ) ? esc_url_raw( wc_get_account_endpoint_url( 'orders' ) ) : '',
+			'storeAccountDownloadsUrl' => function_exists( 'wc_get_account_endpoint_url' ) ? esc_url_raw( wc_get_account_endpoint_url( 'downloads' ) ) : '',
+			'storeAccountAddressesUrl' => function_exists( 'wc_get_account_endpoint_url' ) ? esc_url_raw( wc_get_account_endpoint_url( 'edit-address' ) ) : '',
+			'storeAccountDetailsUrl' => function_exists( 'wc_get_account_endpoint_url' ) ? esc_url_raw( wc_get_account_endpoint_url( 'edit-account' ) ) : '',
+			'currencyDecimals' => function_exists( 'wc_get_price_decimals' ) ? (int) wc_get_price_decimals() : 2,
 		);
 		if ( $frame ) {
 			$data['pageKey'] = self::$key;

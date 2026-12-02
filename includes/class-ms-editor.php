@@ -57,9 +57,9 @@ class MS_Editor {
 	}
 
 	private static function page_list() {
-		$out = array( array( 'Home page', home_url( '/' ) ) );
+		$out = array( array( 'Home page', home_url( '/' ), 0, 0 ) );
 		foreach ( get_pages( array( 'number' => 150, 'sort_column' => 'menu_order,post_title' ) ) as $p ) {
-			$out[] = array( $p->post_title ? $p->post_title : '#' . $p->ID, get_permalink( $p ) );
+			$out[] = array( $p->post_title ? $p->post_title : '#' . $p->ID, get_permalink( $p ), (int) $p->post_parent, (int) $p->ID );
 		}
 		foreach ( get_posts( array( 'numberposts' => 30 ) ) as $p ) {
 			$out[] = array( 'Post: ' . $p->post_title, get_permalink( $p ) );
@@ -98,8 +98,18 @@ class MS_Editor {
 				'home'      => esc_url_raw( home_url( '/' ) ),
 				'siteName'  => wp_strip_all_tags( get_bloginfo( 'name' ) ),
 				'siteLogo'  => self::site_logo_url(),
-				'aiReady'   => '' !== MS_Store::gemini_key(),
+				'aiReady'   => MS_Store::ai_ready(),
+				'aiProvider'=> MS_Store::ai_provider(),
 				'pages'     => self::page_list(),
+				'wooCommerce' => function_exists( 'WC' ),
+				'storeApiRoot' => function_exists( 'WC' ) ? esc_url_raw( rest_url( 'wc/store/v1/' ) ) : '',
+				'storeApiNonce' => function_exists( 'WC' ) ? wp_create_nonce( 'wc_store_api' ) : '',
+				'storeCartUrl' => function_exists( 'wc_get_page_permalink' ) ? esc_url_raw( wc_get_page_permalink( 'cart' ) ) : '',
+				'storeAccountUrl' => function_exists( 'wc_get_page_permalink' ) ? esc_url_raw( wc_get_page_permalink( 'myaccount' ) ) : '',
+				'storeAccountOrdersUrl' => function_exists( 'wc_get_account_endpoint_url' ) ? esc_url_raw( wc_get_account_endpoint_url( 'orders' ) ) : '',
+				'storeAccountDownloadsUrl' => function_exists( 'wc_get_account_endpoint_url' ) ? esc_url_raw( wc_get_account_endpoint_url( 'downloads' ) ) : '',
+				'storeAccountAddressesUrl' => function_exists( 'wc_get_account_endpoint_url' ) ? esc_url_raw( wc_get_account_endpoint_url( 'edit-address' ) ) : '',
+				'storeAccountDetailsUrl' => function_exists( 'wc_get_account_endpoint_url' ) ? esc_url_raw( wc_get_account_endpoint_url( 'edit-account' ) ) : '',
 			)
 		);
 

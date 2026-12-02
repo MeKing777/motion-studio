@@ -88,6 +88,11 @@
 		['Royal', 'linear-gradient(135deg,#141e30,#243b55)'], ['Gold', 'linear-gradient(135deg,#bf953f,#fcf6ba,#b38728,#fbf5b7,#aa771c)'],
 		['Lavender', 'linear-gradient(135deg,#e0c3fc,#8ec5fc)'], ['Dark', 'linear-gradient(180deg,#232526,#414345)']
 	];
+	var BACKGROUND_COLORS = [
+		['White', '#ffffff'], ['Cloud', '#f5f7fb'], ['Sand', '#f6eee3'], ['Rose', '#fff0f3'],
+		['Lavender', '#f2edff'], ['Mint', '#eaf8f1'], ['Sky', '#eaf5ff'], ['Peach', '#fff1e7']
+	];
+	var BACKGROUND_GRADIENTS = GRADIENTS.filter(function (g) { return ['Sunset', 'Mint', 'Peach', 'Gold', 'Lavender'].indexOf(g[0]) > -1; });
 	var SHADOWS = [
 		['None', 'none'], ['Soft', '0 4px 14px rgba(0,0,0,.08)'], ['Medium', '0 10px 30px rgba(0,0,0,.15)'],
 		['Deep', '0 25px 50px -12px rgba(0,0,0,.35)'], ['Float', '0 30px 60px -20px rgba(50,50,93,.35),0 18px 36px -18px rgba(0,0,0,.4)'],
@@ -252,10 +257,53 @@
 	function cdDate() { var d = new Date(Date.now() + 14 * 864e5); d.setSeconds(0, 0); return d.toISOString().slice(0, 16); }
 
 	var SEARCH_TYPES = [['classic', 'Classic box'], ['pill', 'Pill + button'], ['underline', 'Underline'], ['expand', 'Expanding icon'], ['glass', 'Glass'], ['solid', 'Input + solid button'], ['overlay', 'Full-screen overlay']];
+	var SHOP_SEARCH_STYLES = [['classic', 'Classic'], ['pill', 'Rounded pill'], ['underline', 'Underline'], ['glass', 'Glass'], ['solid', 'Solid button']];
 
 	function logoHtml() {
 		var name = esc(CFG.siteName || 'Your Brand');
 		return '<a class="ms-logo-el" href="' + esc(CFG.home || '/') + '"><img src="' + esc(CFG.siteLogo || PH) + '" alt="' + name + '"><span class="ms-logo-text">' + name + '</span></a>';
+	}
+	function wooCartUrl() { return esc(CFG.storeCartUrl || ((CFG.home || '/') + 'cart/')); }
+	function wooAccountUrl() { return esc(CFG.storeAccountUrl || ((CFG.home || '/') + 'my-account/')); }
+	function wooAccountCard(key, icon, title, description, url) {
+		return '<a class="ms-account-card" data-ms-account-card="' + esc(key) + '" href="' + esc(url || CFG.storeAccountUrl || ((CFG.home || '/') + 'my-account/')) + '"><span class="ms-account-icon" aria-hidden="true">' + icon + '</span><span class="ms-account-copy"><strong>' + title + '</strong><small>' + description + '</small></span><b aria-hidden="true">→</b></a>';
+	}
+	function wooAccountConfig() { return { orders: true, downloads: true, addresses: true, details: true }; }
+	function wooAccountHtml() {
+		return '<section class="ms-section ms-woo-account" data-ms-woo-account><div class="ms-account-intro"><div><span class="ms-kicker">Your account</span><h2>Welcome to your account</h2><p class="ms-lead">Sign in to manage your purchases, downloads and personal details.</p></div><a class="ms-btn-el ms-account-signin" href="' + wooAccountUrl() + '">👤 Sign in or create an account</a></div><div class="ms-account-grid">' +
+			wooAccountCard('orders', '📦', 'Orders', 'Review and track your purchases.', CFG.storeAccountOrdersUrl) +
+			wooAccountCard('downloads', '⬇️', 'Downloads', 'Find files and digital purchases.', CFG.storeAccountDownloadsUrl) +
+			wooAccountCard('addresses', '📍', 'Addresses', 'Manage your billing and delivery addresses.', CFG.storeAccountAddressesUrl) +
+			wooAccountCard('details', '👤', 'Account details', 'Update your name, email and password.', CFG.storeAccountDetailsUrl) +
+			'</div><p class="ms-account-note">Sign in or create an account to see your personal order information.</p></section>';
+	}
+	function wooShopHtml(view) {
+		var categoryPage = view === 'category';
+		return '<section class="ms-section ms-woo-shop" data-ms-woo-shop data-ms-count="8" data-ms-orderby="popularity"><div class="ms-shop-head"><div><span class="ms-kicker">' + (categoryPage ? 'Browse the store' : 'From our store') + '</span><h2>' + (categoryPage ? 'Shop by category' : 'Shop favorites') + '</h2><p class="ms-lead">' + (categoryPage ? 'Choose a category, then narrow it down with subcategories and filters.' : 'Find your next favorite. Browse categories or search the full collection.') + '</p></div><a class="ms-woo-cart" href="' + wooCartUrl() + '">🛒 Cart <span class="ms-woo-cart-count" aria-label="Items in cart">0</span></a></div><div class="ms-shop-category-browser"><h3>Browse categories</h3><div class="ms-woo-categories ms-shop-category-cards" data-ms-woo-categories aria-label="Shop by product category"></div></div><div class="ms-shop-filters"><label class="ms-shop-search-wrap" data-ms-shop-search-wrap>Search products<div class="ms-shop-search-row"><input type="search" data-ms-shop-search placeholder="Search product name or SKU"><select data-ms-shop-search-mode aria-label="Search by"><option value="name">Name</option><option value="sku">SKU</option></select></div></label><label>Category<select data-ms-shop-category data-ms-shop-filter="categories"><option value="">All categories</option></select></label><label>Subcategory<select data-ms-shop-subcategory data-ms-shop-filter="subcategories" disabled><option value="">All subcategories</option></select></label><label data-ms-shop-filter="price">Minimum price<input type="number" min="0" step="any" data-ms-shop-min placeholder="No minimum"></label><label data-ms-shop-filter="price">Maximum price<input type="number" min="0" step="any" data-ms-shop-max placeholder="No maximum"></label><label>Sort by<select data-ms-shop-sort><option value="popularity">Popular</option><option value="rating">Top rated</option><option value="date">Newest</option><option value="price">Price: low to high</option><option value="price-desc">Price: high to low</option></select></label><label class="ms-shop-check" data-ms-shop-filter="sale"><input type="checkbox" data-ms-shop-sale> On sale</label><label class="ms-shop-check" data-ms-shop-filter="stock"><input type="checkbox" data-ms-shop-stock> In stock</label><button type="button" class="ms-shop-clear" data-ms-shop-clear>Clear filters</button></div><div class="ms-woo-products" data-ms-woo-products></div><nav class="ms-shop-pager" data-ms-shop-pager aria-label="Product pages" hidden><button type="button" data-ms-shop-prev>← Previous</button><span data-ms-shop-page aria-live="polite">Page 1</span><button type="button" data-ms-shop-next>Next →</button></nav><p class="ms-shop-status" data-ms-shop-status role="status" aria-live="polite">Loading products…</p></section>';
+	}
+	function wooShopConfig() { return { count: 8, orderby: 'popularity', search: true, searchMode: 'name', searchStyle: 'classic', categories: true, subcategories: true, categoryCards: true, priceFilter: true, saleFilter: true, stockFilter: true, ratings: true }; }
+	function pageMenuLinks(limit) {
+		var seenHome = false, seenHref = Object.create(null);
+		return (CFG.pages || []).filter(function (p) {
+			if (!p || !p[0] || !p[1] || /^Post: /.test(p[0])) return false;
+			var label = p[0] === 'Home page' ? 'Home' : String(p[0]).trim();
+			var href = String(p[1]).toLowerCase().replace(/\/+$/, '');
+			if (label.toLowerCase() === 'home') { if (seenHome) return false; seenHome = true; }
+			if (seenHref[href]) return false;
+			seenHref[href] = true;
+			return true;
+		}).slice(0, limit);
+	}
+	function pageMenuMarkup(pages) {
+		var ids = Object.create(null), children = Object.create(null);
+		pages.forEach(function (p) { if (p[3]) ids[String(p[3])] = true; });
+		pages.forEach(function (p) { var parent = p[2] ? String(p[2]) : ''; if (parent && ids[parent]) (children[parent] = children[parent] || []).push(p); });
+		function link(p, extra) { return '<a href="' + esc(p[1]) + '">' + esc(p[0] === 'Home page' ? 'Home' : p[0]) + (extra ? '<span class="ms-menu-caret" aria-hidden="true">⌄</span>' : '') + '</a>'; }
+		function render(p) {
+			var sub = children[String(p[3])] || [];
+			return sub.length ? '<div class="ms-nav-item has-submenu">' + link(p, true) + '<div class="ms-submenu">' + sub.map(render).join('') + '</div></div>' : link(p, false);
+		}
+		return pages.filter(function (p) { return !p[2] || !ids[String(p[2])]; }).map(render).join('');
 	}
 
 	var ELEMENTS = [
@@ -263,6 +311,29 @@
 		{ id: 'text', n: 'Text', i: '¶', html: function () { return '<p>' + lorem(1) + '</p>'; } },
 		{ id: 'button', n: 'Button', i: '▭', html: function () { return '<div class="ms-btn-wrap"><a class="ms-btn-el" href="#">Get started</a></div>'; } },
 		{ id: 'buttons', n: '2 Buttons', i: '▭▭', html: function () { return '<div class="ms-btn-wrap"><a class="ms-btn-el" href="#">Get started</a><a class="ms-btn-el ms-btn-ghost" href="#">Learn more</a></div>'; } },
+		{ id: 'navbar', n: 'Navigation bar', i: '☰', html: function () {
+			var pages = pageMenuLinks(8);
+			var contact = pages.filter(function (p) { return /contact/i.test(p[0]); })[0];
+			var links = pages.length > 1 ? pages.filter(function (p) { return !contact || p[1] !== contact[1]; }).slice(0, 3) : [['About', '#about'], ['Services', '#services'], ['Contact', '#contact']];
+			var linkHtml = pageMenuMarkup(links);
+			var ctaHref = contact ? contact[1] : '#contact';
+			return '<header class="ms-navbar"><a class="ms-navbar-brand" href="' + esc(CFG.home || '/') + '">' + esc(CFG.siteName || 'Your Brand') + '</a><button class="ms-navbar-toggle" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button><nav class="ms-navbar-links" aria-label="Main navigation">' + linkHtml + '<a class="ms-navbar-cta" href="' + esc(ctaHref) + '">Get in touch</a></nav></header>';
+		} },
+		{ id: 'menu-links', n: 'Site menu', i: '☷', html: function () {
+			var pages = pageMenuLinks(6);
+			if (pages.length < 2) pages = [['About', '#about'], ['Services', '#services'], ['Contact', '#contact']];
+			return '<nav class="ms-link-menu" aria-label="Site menu">' + pageMenuMarkup(pages) + '</nav>';
+		}, rules: [{ s: '', menu: { mobile: 'drawer', mobileBg: '#172033' } }] },
+		{ id: 'slider', n: 'Image slider', i: '▣', html: function () {
+			var slides = [['A new story begins', 'Replace each photo and edit the captions.'], ['Made for your next big idea', 'Showcase products, projects or places.'], ['Bring your best work together', 'Visitors can move through each slide.']];
+			return '<section class="ms-section ms-slider-section"><div class="ms-slider" data-ms-slider data-ms-autoplay="5000" data-ms-effect="slide" role="region" aria-roledescription="carousel" aria-label="Featured images"><div class="ms-slider-stage">' + slides.map(function (s, i) {
+				return '<article class="ms-slide' + (i === 0 ? ' is-active' : '') + '" role="group" aria-roledescription="slide" aria-label="' + (i + 1) + ' of ' + slides.length + '">' + img('ms-slider-image') + '<div class="ms-slide-caption"><strong>' + s[0] + '</strong><span>' + s[1] + '</span></div></article>';
+			}).join('') + '<button class="ms-slider-arrow ms-slider-prev" type="button" data-ms-prev aria-label="Previous slide">‹</button><button class="ms-slider-arrow ms-slider-next" type="button" data-ms-next aria-label="Next slide">›</button></div><div class="ms-slider-controls"><div class="ms-slider-dots" data-ms-dots></div><button class="ms-slider-pause" type="button" data-ms-pause aria-label="Pause slideshow">Ⅱ</button></div></div></section>';
+		} },
+		{ id: 'woo-shop', n: 'Product shop (WooCommerce)', i: '🛍', html: function () { return wooShopHtml('store'); }, rules: [{ s: ' .ms-woo-shop', shop: wooShopConfig() }] },
+		{ id: 'woo-categories', n: 'Product categories', i: '▦', html: function () { return '<section class="ms-section"><h2 class="ms-center">Shop by category</h2><div class="ms-woo-categories" data-ms-woo-categories aria-label="Product categories"></div></section>'; } },
+		{ id: 'woo-cart', n: 'Shopping cart link', i: '🛒', html: function () { return '<a class="ms-woo-cart" href="' + wooCartUrl() + '">🛒 Cart <span class="ms-woo-cart-count" aria-label="Items in cart">0</span></a>'; } },
+		{ id: 'woo-account-link', n: 'My account link', i: '👤', html: function () { return '<a class="ms-btn-el ms-woo-account-link" href="' + wooAccountUrl() + '">👤 My account</a>'; } },
 		{ id: 'image', n: 'Image', i: '🖼', html: function () { return img(); } },
 		{ id: 'frame', n: 'Image frame', i: '◯', html: function () { return '<figure class="ms-frame" style="max-width:360px">' + img('') + '</figure>'; }, rules: [{ s: ' img', frame: 'circle' }] },
 		{ id: 'icon', n: 'Icon', i: '★', html: function () { return '<span class="ms-icon"></span>'; } },
@@ -288,6 +359,12 @@
 	];
 
 	var SECTIONS = [
+		{ id: 'split-content', n: 'Image + text side by side', html: function () {
+			return '<section class="ms-section"><div class="ms-split"><figure class="ms-frame"><img class="ms-img-el" src="' + PH + '" alt="Describe this image"></figure><div><span class="ms-kicker">A little about us</span><h2>Make room for a great story</h2><p class="ms-lead">Share what makes your work, product or place worth discovering. Replace the photo and edit this text right on the page.</p><a class="ms-btn-el" href="#about">Learn more</a></div></div></section>';
+		}, rules: [{ s: ' .ms-frame img', frame: 'rounded' }, { s: ' .ms-split > *', anim: { in: 'fade-up', stagger: 130, duration: 750 } }] },
+		{ id: 'split-content-reverse', n: 'Text + image side by side', html: function () {
+			return '<section class="ms-section"><div class="ms-split ms-split-reverse"><div><span class="ms-kicker">Made with care</span><h2>Put your message first</h2><p class="ms-lead">Use a split section to introduce a service, tell your story or explain a product beside its image.</p><a class="ms-btn-el" href="#contact">Get started</a></div><figure class="ms-frame"><img class="ms-img-el" src="' + PH + '" alt="Describe this image"></figure></div></section>';
+		}, rules: [{ s: ' .ms-frame img', frame: 'rounded' }] },
 		{ id: 'hero-split', n: 'Hero – split', html: function () {
 			return '<section class="ms-section ms-hero ms-hero-grad"><div class="ms-split"><div class="ms-hero-text"><span class="ms-badge">✨ New</span><h1>Build something people love</h1><p class="ms-lead">' + lorem(0) + '</p><div class="ms-btn-wrap"><a class="ms-btn-el" href="#">Get started</a><a class="ms-btn-el ms-btn-ghost" href="#">See how</a></div></div><figure class="ms-frame">' + img('') + '</figure></div></section>';
 		}, rules: [{ s: ' .ms-hero-text', anim: { in: 'fade-up', trigger: 'load', stagger: 140, duration: 900, easing: 'expo' } }, { s: ' .ms-frame img', frame: 'blob', anim: { in: 'zoom-in', trigger: 'load', delay: 300, duration: 1100, easing: 'expo' }, fx: { list: ['float'] } }] },
@@ -330,6 +407,9 @@
 		{ id: 'launch', n: 'Launch countdown', html: function () {
 			return '<section class="ms-section ms-center ms-hero-grad"><span class="ms-kicker">Coming soon</span><h2>Something big is launching</h2><div class="ms-countdown" data-ms-countdown="' + cdDate() + '" style="margin-top:24px"></div></section>';
 		}, rules: [{ s: ' h2', anim: { in: 'fade-up', split: 'letters', stagger: 25 } }] }
+		,{ id: 'woo-store-page', n: 'Complete shop page (WooCommerce)', html: function () { return wooShopHtml('store'); }, rules: [{ s: ' .ms-woo-shop', shop: wooShopConfig() }] }
+		,{ id: 'woo-category-page', n: 'Category shop page (WooCommerce)', html: function () { return wooShopHtml('category'); }, rules: [{ s: ' .ms-woo-shop', shop: wooShopConfig() }] }
+		,{ id: 'woo-account-page', n: 'Account page (WooCommerce)', html: function () { return wooAccountHtml(); }, rules: [{ s: ' .ms-woo-account', account: wooAccountConfig() }] }
 	];
 
 	var MENU_STYLES = {
@@ -429,7 +509,10 @@
 			if (nn(lg.round) != null) out += sel + ' img{border-radius:' + nn(lg.round) + '% !important}';
 			out += '\n';
 		}
-		if (r.style && r.style.hover && Object.keys(r.style.hover).length) out += sel + ':hover,' + sel + '.ms-force-hover{' + decls(r.style.hover) + '}\n';
+		if (r.style && r.style.hover && Object.keys(r.style.hover).length) {
+			var hoverSelectors = sel.split(',').map(function (part) { part = part.trim(); return part + ':hover,' + part + '.ms-force-hover'; }).join(',');
+			out += hoverSelectors + '{' + decls(r.style.hover) + '}\n';
+		}
 		return out;
 	}
 	function ruleBaseDecls(r) {
@@ -446,11 +529,12 @@
 	var S = {
 		key: '', title: '', url: '',
 		page: { rules: [], ops: [], connectors: [] }, global: { rules: [], ops: [], connectors: [], theme: {}, site: {} }, globalDirty: false,
-		el: null, sel: '', hov: null,
+		el: null, sel: '', hov: null, multi: [], anchor: null,
 		device: 'desktop', tab: 'edit',
 		undo: [], redo: [], lastHistKey: '', lastHistTime: 0,
 		dirty: false, layout: false, snap: true, interact: false, clip: null, editing: null,
-		state: 'normal', view: 'element', drawer: false, dtab: 'elements', connecting: null, picking: null, media: null
+		state: 'normal', view: 'element', drawer: false, dtab: 'elements', connecting: null, picking: null, media: null,
+		assistant: false, assistantBusy: false, assistantHistory: []
 	};
 	var FR, FW, FD, RT; // iframe, its window, document, runtime
 	var UI = {};
@@ -660,6 +744,9 @@
 	var FRAME_CSS = [
 		'#ms-ov{position:fixed;inset:0;pointer-events:none;z-index:2147483646}',
 		'#ms-ov .ms-hov,#ms-ov .ms-selbox{position:fixed;display:none;box-sizing:border-box}',
+		'#ms-ov .ms-multi-box{position:fixed;display:none;box-sizing:border-box;outline:2px solid #0ea5e9;outline-offset:1px;background:rgba(14,165,233,.035)}',
+		'#ms-ov .ms-multi-box .ms-lbl{background:#0284c7}',
+		'#ms-ov.ms-multi-active .ms-selbox .ms-h,#ms-ov.ms-multi-active .ms-selbox .ms-move{display:none!important}',
 		'#ms-ov .ms-hov{border:1.5px dashed #a78bfa;background:rgba(139,92,246,.06)}',
 		'#ms-ov .ms-selbox{outline:2px solid #7c3aed;outline-offset:0}',
 		'#ms-ov .ms-lbl{position:absolute;left:-2px;top:-21px;background:#8b5cf6;color:#fff;font:600 11px/19px system-ui,sans-serif;padding:0 7px;border-radius:4px 4px 0 0;white-space:nowrap}',
@@ -734,9 +821,10 @@
 		app.innerHTML =
 			'<header class="ms-top">' +
 				'<div class="ms-brand"><span class="ms-logo">✦</span><span>Motion Studio</span></div>' +
-				'<button data-act="drawer" class="ms-addbtn" title="Add elements, sections, frames &amp; images  [A]">' + icon('plus') + '<span>Add</span></button>' +
+				'<button data-act="drawer" class="ms-addbtn" title="Add elements, sections, backgrounds, frames &amp; images  [A]">' + icon('plus') + '<span>Add</span></button>' +
 				'<button data-act="theme" class="ms-themebtn" title="Site theme: colors, fonts &amp; extras">' + icon('droplet') + '<span class="ms-lbl-hide">Theme</span></button>' +
 				'<button data-act="search" title="Search animations, effects, styles…  [Ctrl+K]">' + icon('search') + '</button>' +
+			'<button data-act="assistant" class="ms-assistant-btn" title="Open Motion Studio AI assistant">' + icon('sparkles') + '<span class="ms-lbl-hide">AI assistant</span></button>' +
 				'<div class="ms-pagetitle"><span>Editing</span><b>…</b></div>' +
 				'<div class="ms-devices" role="group" aria-label="Preview size">' +
 					'<button data-dev="desktop" class="on" title="Desktop">' + icon('monitor') + '</button>' +
@@ -769,7 +857,7 @@
 				'<aside class="ms-drawer" aria-label="Add to page">' +
 					'<div class="ms-dhead"><b>Add to page</b><button data-act="drawer" title="Close  [A]">' + icon('x') + '</button></div>' +
 					'<nav class="ms-dtabs">' +
-					[['elements', 'Elements'], ['sections', 'Sections'], ['frames', 'Frames'], ['media', 'Images']].map(function (t) { return '<button data-dtab="' + t[0] + '">' + t[1] + '</button>'; }).join('') +
+					[['elements', 'Elements'], ['sections', 'Sections'], ['design', 'Design'], ['media', 'Images']].map(function (t) { return '<button data-dtab="' + t[0] + '">' + t[1] + '</button>'; }).join('') +
 					'</nav><div class="ms-dsearch"><input type="search" data-dsearch placeholder="Search…" aria-label="Search the library"></div><div class="ms-dbody"></div></aside>' +
 				'<div class="ms-canvas"><div class="ms-frame-wrap"><iframe id="ms-frame" title="Page preview"></iframe><div class="ms-loading">Loading your page…</div></div>' +
 					'<div class="ms-canvas-hint">👆 <span><b>Click</b> anything to edit</span><span><b>Double-click</b> text to type</span><span><b>+ Add</b> to drag in new things</span></div></div>' +
@@ -859,7 +947,7 @@
 			['style', 'content', 'anim', 'loop', 'fx', 'text'].forEach(function (k) { if (Array.isArray(r[k])) r[k] = {}; });
 			if (r.style) DEV_ORDER.forEach(function (dv) { if (Array.isArray(r.style[dv])) r.style[dv] = {}; });
 			if (r.fx && r.fx.list && !Array.isArray(r.fx.list)) r.fx.list = Object.values(r.fx.list);
-			['link', 'menu', 'header', 'popup', 'countdown', 'video', 'search', 'logo'].forEach(function (k) { if (Array.isArray(r[k])) delete r[k]; });
+			['link', 'menu', 'header', 'popup', 'countdown', 'video', 'search', 'logo', 'shop'].forEach(function (k) { if (Array.isArray(r[k])) delete r[k]; });
 		});
 		var obj = function (v) { return v && !Array.isArray(v) && typeof v === 'object' ? v : {}; };
 		return { rules: rules, ops: Array.isArray(d.ops) ? d.ops : [], connectors: Array.isArray(d.connectors) ? d.connectors : [], theme: obj(d.theme), site: obj(d.site) };
@@ -876,7 +964,7 @@
 			'<div class="ms-qbar" role="toolbar"></div></div>' +
 			'<div class="ms-drop-line"><span></span></div><div class="ms-drop-box"><span></span></div><div class="ms-drag-ghost"></div>';
 		FD.body.appendChild(ov);
-		UI.ov = ov; UI.hov = $('.ms-hov', ov); UI.sbox = $('.ms-selbox', ov); UI.qbar = $('.ms-qbar', ov);
+		UI.ov = ov; UI.hov = $('.ms-hov', ov); UI.sbox = $('.ms-selbox', ov); UI.qbar = $('.ms-qbar', ov); UI.multiBoxes = [];
 		UI.dline = $('.ms-drop-line', ov); UI.dbox = $('.ms-drop-box', ov); UI.ghost = $('.ms-drag-ghost', ov);
 		ov.classList.toggle('ms-layout', S.layout);
 		requestAnimationFrame(tick);
@@ -896,7 +984,13 @@
 	function tick() {
 		if (!FD || !UI.ov || !UI.ov.isConnected) return;
 		if (S.sel && (!S.el || !S.el.isConnected)) S.el = fq(S.sel)[0] || null;
-		place(UI.sbox, S.el, S.el ? friendly(S.el) + (fq(S.sel).length > 1 ? ' ×' + fq(S.sel).length : '') : '');
+		UI.ov.classList.toggle('ms-multi-active', S.multi.length > 1);
+		place(UI.sbox, S.el, S.el ? friendly(S.el) + (S.multi.length > 1 ? ' · ' + S.multi.length + ' selected' : (fq(S.sel).length > 1 ? ' ×' + fq(S.sel).length : '')) : '');
+		while (UI.multiBoxes.length < Math.max(0, S.multi.length - 1)) {
+			var mb = FD.createElement('div'); mb.className = 'ms-multi-box'; mb.innerHTML = '<span class="ms-lbl"></span>'; UI.ov.appendChild(mb); UI.multiBoxes.push(mb);
+		}
+		var otherSelections = S.multi.filter(function (el) { return el !== S.el; });
+		UI.multiBoxes.forEach(function (box, i) { place(box, otherSelections[i], otherSelections[i] ? friendly(otherSelections[i]) : null); });
 		place(UI.hov, S.hov !== S.el ? S.hov : null, S.hov ? friendly(S.hov) + ' · ' + S.hov.tagName.toLowerCase() : '');
 		if (S.el && UI.qbar) {
 			var rb = S.el.getBoundingClientRect(), nearTop = rb.top < 66, nearBottom = rb.bottom > FW.innerHeight - 50;
@@ -911,7 +1005,7 @@
 		FD.addEventListener('mouseover', function (e) {
 			if (S.interact || S.drag) return;
 			var t = e.target; if (isOurs(t) || t === FD.body || t === FD.documentElement) { S.hov = null; return; }
-			S.hov = t;
+			S.hov = menuRootFor(t) || t;
 		}, true);
 		FD.addEventListener('mouseleave', function () { S.hov = null; });
 		FD.documentElement.addEventListener('mouseleave', function () { S.hov = null; });
@@ -935,6 +1029,7 @@
 			if (t === FD.body || t === FD.documentElement) return;
 			if (t.tagName === 'MS-BLOCK') t = t.firstElementChild || t;
 			if (S.connecting || S.picking) { finishPick(t); return; }
+			if (e.ctrlKey || e.metaKey || e.shiftKey) { selectWithModifiers(t, e); return; }
 			select(t);
 		}, true);
 
@@ -949,6 +1044,9 @@
 
 		FD.addEventListener('submit', function (e) { if (!S.interact) e.preventDefault(); }, true);
 		FD.addEventListener('keydown', onKey);
+		FD.addEventListener('mousedown', function (e) {
+			if (e.button === 0 && (e.ctrlKey || e.metaKey || e.shiftKey) && !isOurs(e.target)) e.preventDefault();
+		}, true);
 		FD.addEventListener('mousedown', onDragStart, true);
 	}
 
@@ -957,6 +1055,8 @@
 		if (el && el.tagName === 'MS-BLOCK') el = el.firstElementChild || el.parentElement;
 		S.view = 'element';
 		S.el = el;
+		S.multi = el ? [el] : [];
+		S.anchor = el ? sectionUnit(el) : null;
 		var exact = cssPath(el);
 		// Prefer an existing rule that already targets this element (e.g. an "all similar" rule).
 		var matched = findRule(exact) ? null : allRules().filter(function (r) { try { return el.matches(r.selector); } catch (e) { return false; } }).pop();
@@ -965,7 +1065,51 @@
 		forceHover();
 		renderPanel();
 	}
-	function deselect() { finishInlineEdit(); S.el = null; S.sel = ''; renderPanel(); }
+	var COLUMN_SELECTOR = '.wp-block-column, .wp-block-media-text__media, .wp-block-media-text__content, .elementor-column, .e-con, .ms-cols > *, .ms-split > *, .col, [class^="col-"], [class*=" col-"]';
+	function sectionUnit(el) {
+		if (!el || !el.closest) return el;
+		var column = el.closest(COLUMN_SELECTOR);
+		if (column) return column;
+		var section = el.closest('.ms-section, section, .elementor-section, .wp-block-group, .wp-block-cover, .wp-block-columns');
+		if (section) return section;
+		var op = blockOf(el);
+		return op && FD.getElementById(op.id) ? FD.getElementById(op.id).firstElementChild || FD.getElementById(op.id) : el;
+	}
+	function selectionNoun(elements) {
+		return elements.length && elements.every(function (el) { return el.matches && el.matches(COLUMN_SELECTOR); }) ? 'columns' : 'sections';
+	}
+	function uniqueElements(list) {
+		return list.filter(function (el, i) { return el && el.isConnected && list.indexOf(el) === i; });
+	}
+	function selectMany(elements, primary, anchor) {
+		elements = uniqueElements(elements);
+		if (elements.length < 2) { if (elements[0]) select(elements[0], true); return; }
+		finishInlineEdit();
+		S.view = 'element'; S.tab = 'edit'; S.multi = elements; S.el = primary && elements.indexOf(primary) > -1 ? primary : elements[elements.length - 1];
+		S.anchor = anchor || S.anchor || S.el;
+		S.sel = elements.map(function (el) { return cssPath(el); }).join(', ');
+		S.state = 'normal'; forceHover(); renderPanel();
+		toast(elements.length + ' ' + selectionNoun(elements) + ' selected · shared style and animation controls apply to all');
+	}
+	function selectWithModifiers(el, e) {
+		var unit = sectionUnit(el), current = uniqueElements((S.multi.length ? S.multi : (S.el ? [S.el] : [])).map(sectionUnit));
+		if (e.shiftKey && !e.ctrlKey && !e.metaKey) {
+			var anchor = S.anchor || current[0] || unit, range = [], parent = anchor && anchor.parentElement;
+			if (parent && unit && unit.parentElement === parent) {
+				var siblings = Array.prototype.slice.call(parent.children).filter(function (child) { return sectionUnit(child) === child; });
+				var from = siblings.indexOf(anchor), to = siblings.indexOf(unit);
+				if (from > -1 && to > -1) range = siblings.slice(Math.min(from, to), Math.max(from, to) + 1);
+			}
+			if (!range.length) range = uniqueElements(current.concat([unit]));
+			selectMany(range, unit, anchor); return;
+		}
+		var at = current.indexOf(unit);
+		if (at > -1) current.splice(at, 1); else current.push(unit);
+		if (!current.length) { deselect(); return; }
+		if (current.length === 1) { select(current[0], true); return; }
+		selectMany(current, current.indexOf(unit) > -1 ? unit : current[current.length - 1], S.anchor || unit);
+	}
+	function deselect() { finishInlineEdit(); S.el = null; S.sel = ''; S.multi = []; S.anchor = null; renderPanel(); }
 
 	/* ---------- inline text editing ---------- */
 	function startInlineEdit(el) {
@@ -1173,7 +1317,7 @@
 		else if (k.indexOf('r:') === 0) pset(r, k.slice(2), v);
 		markDirty(r);
 		updateCss();
-		if (/^r:(anim|loop|fx|link|menu|popup|countdown|video|search)/.test(k)) fq(r.selector).forEach(function (el) { RT.applyRuleTo(el, r, { skipContent: true }); });
+		if (/^r:(anim|loop|fx|link|menu|popup|countdown|video|search|shop)/.test(k)) fq(r.selector).forEach(function (el) { RT.applyRuleTo(el, r, { skipContent: true }); });
 	}
 
 	function syncValues() {
@@ -1209,6 +1353,8 @@
 
 	function bindPanel() {
 		var body = document.querySelector('.ms-panel');
+		body.addEventListener('submit', function (e) { if (!e.target.matches('.ms-chat-form')) return; e.preventDefault(); var input = $('[data-chat-input]', e.target); if (input) sendAssistantMessage(input.value); });
+		body.addEventListener('keydown', function (e) { if (e.target.matches('[data-chat-input]') && (e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); sendAssistantMessage(e.target.value); } });
 		body.addEventListener('input', function (e) {
 			var inp = e.target; if (!inp.dataset.k || inp.type === 'checkbox' || inp.tagName === 'SELECT') return;
 			if (inp.tagName === 'TEXTAREA' || inp.hasAttribute('data-lazy')) return; // applied on change
@@ -1232,6 +1378,7 @@
 			}
 		});
 		body.addEventListener('click', function (e) {
+			var example = e.target.closest('[data-chat-example]'); if (example) { sendAssistantMessage(example.dataset.chatExample); return; }
 			var tile = e.target.closest('.ms-tiles button');
 			if (tile) {
 				var box = tile.parentNode, k = box.dataset.k, v = tile.dataset.v;
@@ -1265,8 +1412,9 @@
 	/* ---------- render ---------- */
 	function renderPanel() {
 		if (!UI.body) return;
+		if (S.assistant) { renderAssistant(); return; }
 		var scroll = UI.body.scrollTop;
-		$$('.ms-tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === S.tab); });
+		$$('.ms-tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === S.tab); b.style.display = S.multi.length > 1 && b.dataset.tab === 'link' ? 'none' : ''; });
 		var themeView = S.view === 'theme';
 		UI.tabs.style.display = S.el && !themeView ? '' : 'none';
 		UI.mode.style.display = S.el && !themeView ? '' : 'none';
@@ -1283,9 +1431,68 @@
 		UI.body.scrollTop = scroll;
 	}
 
+	function assistantContext() {
+		var selected = S.el, text = selected ? String(selected.innerText || selected.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 1800) : '';
+		var pageText = FD && FD.body ? String(FD.body.innerText || FD.body.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 4200) : '';
+		var rule = selected ? findRule(cssPath(selected)) : null;
+		var computed = {};
+		if (selected && FW) { var cs = FW.getComputedStyle(selected); ['color','backgroundColor','fontFamily','fontSize','fontWeight','lineHeight','textAlign','display','gap','padding','margin'].forEach(function (k) { computed[k] = cs[k]; }); }
+		return { page: { title: S.title, url: S.url, devicePreview: S.device, hoverState: S.state === 'hover', selectedText: text, pageText: pageText, selected: selected ? { tag: selected.tagName.toLowerCase(), name: friendly(selected), selector: S.sel || cssPath(selected), classes: String(selected.className && selected.className.baseVal || selected.className || '').slice(0, 300), computed: computed, motionStudioSettings: rule || {} } : null, theme: S.global.theme || {}, siteSettings: S.global.site || {}, ruleCount: allRules().length, insertedBlockCount: allOps().length, wooCommerce: !!CFG.wooCommerce, storePages: { cart: CFG.storeCartUrl || '', account: CFG.storeAccountUrl || '', orders: CFG.storeAccountOrdersUrl || '' } }, capabilities: { tabs: ['Edit: content, colors, backgrounds, images, widgets', 'Animate: entrance and exit animations', 'Effects: hover, interactive and visual effects', 'Text: typography presets and fonts', 'Layout: responsive sizing, spacing, flex and grid', 'Link: URLs, page links, actions and connectors'], fonts: Object.keys(FONT_MAP), entranceAnimations: IN_LIST, loopAnimations: LOOP_LIST, effects: FX_GROUPS.reduce(function (all, group) { return all.concat(group[1]); }, []), pages: (CFG.pages || []).slice(0, 100).map(function (p) { return { title: p[0], url: p[1] }; }), addableLibrary: 'Elements, sections, backgrounds, frames and media; store widgets include shop, category listing and account pages when WooCommerce is active.', history: ['undo','redo'], save: true } };
+	}
+	function renderAssistant() {
+		UI.tabs.style.display = 'none'; UI.mode.style.display = 'none';
+		UI.head.innerHTML = '<div class="ms-ai-head"><span class="ms-ai-mark">✦</span><div><strong>Motion Studio AI</strong><small>' + (S.el ? 'Selected: ' + esc(friendly(S.el)) : 'Ask a question or select an element to edit') + '</small></div><button data-act="assistant-close" title="Close assistant">×</button></div>';
+		var items = S.assistantHistory.map(function (m) { return '<div class="ms-chat-msg ' + (m.role === 'user' ? 'user' : 'assistant') + '"><span>' + (m.role === 'user' ? 'You' : 'Motion Studio AI') + '</span><p>' + esc(m.content).replace(/\n/g, '<br>') + '</p></div>'; }).join('');
+		UI.body.innerHTML = '<div class="ms-ai-chat" aria-live="polite">' + (items || '<div class="ms-chat-welcome"><b>What would you like to do?</b><p>Ask about this page, get suggestions, or request a change to the selected element.</p><div class="ms-chat-examples"><button data-chat-example="Analyze the selected element and suggest improvements.">Analyze selection</button><button data-chat-example="Improve the selected element’s background and typography.">Improve design</button></div></div>') + (S.assistantBusy ? '<div class="ms-chat-loading"><i></i>Thinking…</div>' : '') + '</div><form class="ms-chat-form"><textarea data-chat-input rows="2" placeholder="Ask a question or request an edit…" aria-label="Message the Motion Studio assistant"></textarea><button type="submit" ' + (S.assistantBusy ? 'disabled' : '') + '>' + icon('arrow') + '<span>Send</span></button></form><div class="ms-chat-foot">Changes apply to the selected element and can be undone.</div>';
+		var chat = $('.ms-ai-chat', UI.body); if (chat) chat.scrollTop = chat.scrollHeight;
+	}
+	function sendAssistantMessage(message) {
+		message = String(message || '').trim(); if (!message || S.assistantBusy) return;
+		var requestedSelection = S.el;
+		S.assistantHistory.push({ role: 'user', content: message });
+		S.assistantBusy = true; renderAssistant();
+		fetch(CFG.rest + 'ai', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': CFG.nonce }, body: JSON.stringify({ mode: 'chat', prompt: message, history: S.assistantHistory.slice(0, -1).slice(-12), context: JSON.stringify(assistantContext()) }) })
+		.then(function (res) { return res.json().then(function (j) { if (!res.ok) throw new Error(j && j.message || res.statusText || 'AI request failed'); return j; }); })
+		.then(function (data) {
+			var response = data && data.assistant; if (!response || typeof response.reply !== 'string' || !Array.isArray(response.actions)) throw new Error('The assistant returned an invalid response.');
+			var actions = response.actions;
+			if (actions.length && S.el !== requestedSelection) throw new Error('The selected element changed while I was working. Nothing was changed; please send your request again.');
+			var editVerb = '(?:change|update|improve|make|set|adjust|fix|rewrite|replace|style|restyle|format|customize|design|redesign|add|create|build|animate|apply)';
+			var informationRequest = /^(?:how|what|why|where|when|which|who)\b/i.test(message) || /^(?:please\s+)?(?:explain|analyze|review|suggest|recommend|describe|tell me|give me (?:ideas|suggestions))\b/i.test(message);
+			var explicitEdit = !informationRequest && (new RegExp('^(?:please\\s+)?' + editVerb + '\\b', 'i').test(message) || new RegExp("\\b(?:please|can you|could you|would you|i want you to|i would like you to|i'd like you to)\\s+" + editVerb + "\\b", 'i').test(message));
+			if (actions.length && !explicitEdit) { actions = []; response.reply += '\n\nI treated that as a chat request and left the page unchanged.'; }
+			if (actions.some(function (a) { return a.type === 'section'; }) && actions.length > 1) throw new Error('The assistant returned conflicting section and element changes. Nothing was changed; please try again.');
+			if (actions.some(function (a) { return a.type !== 'section'; }) && !S.el) throw new Error('Select an element on the page before asking me to change it. Nothing was changed.');
+			if (actions.length) {
+				var target = S.el;
+				var appliedActions = 0;
+				if (!actions.some(function (a) { return a.type === 'section'; })) pushHistory('assistant-' + Date.now());
+				actions.forEach(function (action) {
+					if (!action) return;
+					if (action.type === 'style' && typeof action.value === 'string' && /^[a-z-]+$/.test(action.property || '')) { setK('s:' + action.property, action.value, true); appliedActions++; }
+					else if (action.type === 'text' && typeof action.value === 'string' && target) { setK('c:html', esc(action.value).replace(/\n/g, '<br>'), true); appliedActions++; }
+					else if (action.type === 'animation' && target && ['in','out'].indexOf(action.field) > -1) { setK('r:anim.' + action.field, action.value, true); appliedActions++; }
+					else if (action.type === 'effect' && target) { var r = ruleE(), effects = r.fx && Array.isArray(r.fx.list) ? r.fx.list.slice() : []; if (effects.indexOf(action.value) < 0) effects.push(action.value); setK('r:fx.list', effects, true); appliedActions++; }
+					else if (action.type === 'section' && action.value && action.value.heading) {
+						var d = action.value, sectionHtml = '<section class="ms-section ms-center ms-ai-section"><div>' + (d.eyebrow ? '<span class="ms-kicker">' + esc(d.eyebrow) + '</span>' : '') + '<h2>' + esc(d.heading) + '</h2>' + (d.body ? '<p class="ms-lead">' + esc(d.body) + '</p>' : '') + (d.points && d.points.length ? '<ul class="ms-list">' + d.points.map(function (point) { return '<li>' + esc(point) + '</li>'; }).join('') + '</ul>' : '') + (d.button ? '<div class="ms-btn-wrap"><a class="ms-btn-el" href="#">' + esc(d.button) + '</a></div>' : '') + '</div></section>';
+						var anchor = target || mainContainer(); if (!anchor || anchor === FD.body) anchor = mainContainer();
+						if (!addBlock(sectionHtml, { el: anchor, pos: target ? 'after' : 'append' }, [], 'AI section')) throw new Error('The section could not be added at that location.');
+						appliedActions++;
+					}
+				});
+				if (!appliedActions) throw new Error('No supported editor changes were returned. Nothing was changed.');
+				S.assistantHistory.push({ role: 'assistant', content: response.reply + '\n\nDone — I applied ' + appliedActions + ' change' + (appliedActions === 1 ? '' : 's') + (target ? ' to ' + friendly(target) : ' to the page') + '. You can undo this in the editor.' });
+			} else S.assistantHistory.push({ role: 'assistant', content: response.reply });
+		})
+		.catch(function (err) { S.assistantHistory.push({ role: 'assistant', content: 'I could not complete that request: ' + err.message + ' No changes were applied.' }); })
+		.finally(function () { S.assistantBusy = false; renderAssistant(); });
+	}
+
 	function renderHead() {
 		if (!S.el) return '<div class="ms-h-empty">' + icon('admin-customizer') + ' Click any element on the page to edit it</div>';
 		var el = S.el, count = fq(S.sel).length, exact = cssPath(el), sim = similarSel(el), simCount = fq(sim).length;
+		if (S.multi.length > 1) return '<div class="ms-h-title"><strong>' + S.multi.length + ' ' + selectionNoun(S.multi) + ' selected</strong><span class="ms-h-tools"><button data-act="deselect" title="Clear selection">' + icon('no-alt') + '</button></span></div>' +
+			'<div class="ms-note">Ctrl/Cmd-click adds or removes a section or column. Shift-click selects a range. Shared style, layout and animation changes apply to the selection.</div>';
 		var crumbs = [], p = el, i = 0;
 		while (p && p !== FD.body && i < 6) { crumbs.unshift('<button data-crumb="' + i + '">' + esc(friendly(p)) + '</button>'); p = p.parentElement; i++; }
 		var dev = S.state === 'hover' ? '<span class="ms-devtag">hover styles</span>' : S.device !== 'desktop' ? '<span class="ms-devtag">' + S.device + ' styles</span>' : '';
@@ -1324,19 +1531,28 @@
 				'<small>' + esc(r.selector) + '</small></button>';
 		}).join('') : '<p class="ms-hint">Nothing changed on this page yet – click anything on the page to begin.</p>';
 		return '<div class="ms-home"><h3>What would you like to do?</h3><p>Click anything on your page to edit it, or start here:</p><div class="ms-cards">' +
-			card('drawer', '＋', 'Add something', 'Elements, ready sections, frames &amp; images') +
+			card('drawer', '＋', 'Add something', 'Sections, backgrounds, navigation bars, slideshows &amp; images') +
 			card('auto', '✨', 'Animate my page', 'One click – tasteful motion everywhere') +
 			card('theme', '🎨', 'Pick a theme', 'Colors &amp; fonts for the whole site') +
 			card('search', '🔎', 'Find a feature', 'Search every effect &amp; style (Ctrl+K)') +
-			'</div><div class="ms-tipbox"><b>Tip:</b> double-click any text on the page to type over it. Drag images from your computer straight onto pictures to replace them.</div></div>' +
+			'</div>' + aiSectionUI() + '<div class="ms-tipbox"><b>Tip:</b> double-click any text on the page to type over it. Drag images from your computer straight onto pictures to replace them.</div></div>' +
 			sec('Changes on this page (' + rules.length + (blocks ? ' · ' + blocks + ' added blocks' : '') + ')', '<div class="ms-rules">' + list + '</div>', rules.length > 0);
+	}
+	function aiSectionUI() {
+		var body = '<textarea data-ai-section="prompt" rows="4" placeholder="Describe the topic, audience, tone and key facts. Example: A friendly intro for first-time visitors explaining our bike repair service; include 3 benefits and a booking button." style="width:100%;box-sizing:border-box"></textarea>';
+		if (CFG.aiReady) {
+			body += btn('ai-section-run', '✨ Build and add section', 'ms-primary ms-wide') + hint('Be specific about the subject and details. The builder uses nearby page text for context and avoids making up business facts. Adds the section after the selected area; undo with Ctrl+Z.');
+		} else {
+			body += btn('dashboard', 'Set up an AI provider', 'ms-wide') + hint('Choose Gemini, OpenRouter free models, local Ollama, or a custom compatible service in <b>Motion Studio → Settings</b>.');
+		}
+		return sec('✨ Build a section with AI', body, true);
 	}
 	function tabBadges() {
 		var r = rule(); if (!r || !S.el) return {};
 		function st(props) { return ['desktop', 'tablet', 'mobile', 'hover'].some(function (d) { return r.style && r.style[d] && props.some(function (p) { return r.style[d][p] != null; }); }); }
 		var me = S.el;
 		return {
-			edit: !!((r.content && Object.keys(r.content).length) || r.frame || r.menu || r.header || r.icon || st(['color', 'background-color', 'background-image', 'border-radius', 'border-width', 'box-shadow', 'opacity', 'filter', 'display'])),
+			edit: !!((r.content && Object.keys(r.content).length) || r.frame || r.menu || r.shop || r.header || r.icon || st(['color', 'background-color', 'background-image', 'border-radius', 'border-width', 'box-shadow', 'opacity', 'filter', 'display'])),
 			animate: !!((r.anim && (r.anim.in || r.anim.out)) || (r.loop && r.loop.type)),
 			fx: !!(r.fx && r.fx.list && r.fx.list.length),
 			text: !!((r.text && r.text.preset) || st(['font-family', 'font-size', 'font-weight', 'letter-spacing', 'line-height', 'text-transform', 'text-align'])),
@@ -1351,11 +1567,16 @@
 		var el = S.el;
 		if (!el) { UI.qbar.innerHTML = ''; return; }
 		var b = function (q, ic, label, tip, main) { return '<button data-q="' + q + '" title="' + tip + '"' + (main ? ' class="ms-q-main"' : '') + '>' + icon(ic) + (label ? '<span>' + label + '</span>' : '') + '</button>'; };
+		if (S.multi.length > 1) {
+			UI.qbar.innerHTML = b('style', 'droplet', 'Style all', 'Edit shared styles') + b('animate', 'play', 'Animate all', 'Apply animation to every selected item') + '<i></i>' + b('del-selected', 'trash', 'Delete selected', 'Remove or hide all selected items') + b('clear-selection', 'no-alt', 'Clear', 'Clear multi-selection');
+			return;
+		}
 		var h;
 		if (el.tagName === 'IMG') h = b('replace', 'image', 'Replace', 'Replace image (or drop a file on it)', 1) + b('frame', 'frame', 'Frame', 'Crop into a shape');
 		else if (isTextish(el) && el.children.length < 4 && el.textContent.trim().length) h = b('edit', 'pencil', 'Edit text', 'Type directly on the page', 1) + b('style', 'type', 'Style', 'Text style & font');
 		else h = b('style', 'droplet', 'Style', 'Colors, background, borders', 1);
-		h += b('animate', 'play', 'Animate', 'Entrance, exit & loop animations') + b('link', 'link', '', 'Link / action') + '<i></i>' +
+		h += b('animate', 'play', 'Animate', 'Entrance, exit & loop animations') + b('link', 'link', '', 'Link / action') +
+			(menuRootFor(el) && menuRootFor(el) !== el ? b('menu', 'menu', '', 'Edit the whole navigation menu') : '') + '<i></i>' +
 			b('grab', 'grip', '', 'Drag to move it somewhere else') + b('up', 'up', '', 'Move up  (Alt+↑)') + b('down', 'down', '', 'Move down  (Alt+↓)') +
 			b('dup', 'copy', '', 'Duplicate  (Ctrl+D)') + b('del', 'trash', '', blockOf(el) ? 'Delete  (Del)' : 'Hide on this device  (Del)');
 		UI.qbar.innerHTML = h;
@@ -1364,20 +1585,21 @@
 	var TABS = {};
 
 	TABS.edit = function () {
-		var el = S.el, h = '';
+		var el = S.el, h = aiSectionUI();
 		var content = '';
-		if (el.tagName === 'IMG') {
+		if (S.multi.length < 2 && el.tagName === 'IMG') {
 			content += '<div class="ms-img-prev"><img src="' + esc(getK('c:src')) + '" alt=""></div>' +
 				btn('media-src', icon('format-image') + ' Replace image', 'ms-primary ms-wide') +
 				row('Image URL', cText('c:src', 'https://…', 'data-lazy')) + row('Alt text', cText('c:alt', 'Describe the image', 'data-lazy'));
-		} else if (isTextish(el)) {
+		} else if (S.multi.length < 2 && isTextish(el)) {
 			content += btn('inline', icon('edit') + ' Edit text on the page', 'ms-primary ms-wide') + hint('Tip: double-click any text on the page to edit it directly.');
 			if (el.innerHTML.length < 6000) content += row('Text / HTML', '<textarea data-k="c:html" rows="4"></textarea>', 'ms-col');
 		}
-		if (el.tagName === 'A') {
+		if (S.multi.length < 2 && el.tagName === 'A') {
 			content += row('Link URL', cText('c:href', 'https://…', 'data-lazy')) + row('', cToggle('c:target', 'Open in new tab', '_blank'));
 		}
 		if (content) h += sec('Content', content);
+		if (S.multi.length > 1) h += sec('Multi-selection editing', hint('Changes to color, background, size, layout, text style, animation and effects are shared across all selected items. Text and links stay individual.'));
 
 		h += sec('Colors & background',
 			row('Text color', cColor('s:color')) +
@@ -1490,17 +1712,18 @@
 
 	TABS.layout = function () {
 		var disp = sEff(rule(), 'display') || (S.el ? FW.getComputedStyle(S.el).display : '');
-		var h = sec('Drag & resize',
+		var dragControls = S.multi.length > 1 ? hint('Drag handles are paused while several items are selected. Size, spacing and responsive settings below still apply to the whole selection.') :
 			'<div class="ms-btnrow">' + btn('layout', (S.layout ? '✓ ' : '') + '✥ Drag / resize on page', S.layout ? 'ms-primary on' : 'ms-primary') + '</div>' +
 			row('', '<label class="ms-toggle"><input type="checkbox" data-act-snap ' + (S.snap ? 'checked' : '') + '><span></span>Snap to 10px grid</label>') +
 			row('Move X', cRange('tx', -600, 600, 1, 'px', 'data-unit=""')) +
 			row('Move Y', cRange('ty', -600, 600, 1, 'px', 'data-unit=""')) +
+			hint('Turn on drag/resize, then drag the pink “✥ drag” tab or the corner handles. Works per device.');
+		var h = sec('Drag & resize', dragControls +
 			row('Width', cText('s:width', 'auto, 300px, 50%', 'data-len')) +
 			row('Height', cText('s:height', 'auto, 400px, 100vh', 'data-len')) +
 			row('Max width', cText('s:max-width', 'none, 1200px', 'data-len')) +
 			row('Min height', cText('s:min-height', '0, 100vh', 'data-len')) +
-			'<div class="ms-btnrow">' + btn('reset-pos', 'Reset position') + btn('reset-size', 'Reset size') + '</div>' +
-			hint('Turn on drag/resize, then drag the pink “✥ drag” tab or the corner handles. Works per device.'));
+			'<div class="ms-btnrow">' + btn('reset-pos', 'Reset position') + btn('reset-size', 'Reset size') + '</div>');
 		h += sec('Quick layouts', '<div class="ms-recipes ms-layouts">' + LAYOUTS.map(function (l, i) { return '<button type="button" data-act="quick-layout" data-i="' + i + '">' + esc(l[0]) + '</button>'; }).join('') + '</div>');
 		var flex = /flex/.test(disp), grid = /grid/.test(disp);
 		h += sec('Flex / grid',
@@ -1567,6 +1790,7 @@
 		fq('*').forEach(function (el) { if (el.isConnected && (el._msOrigHTML != null || el._msOrigSrc || el._msOrigHref != null)) RT.applyContent(el, {}); });
 		updateCss();
 		RT.applyAll(allRules());
+		RT.initWidgets(FD.body);
 	}
 
 	function pickMedia(cb) {
@@ -1774,6 +1998,25 @@
 				markDirty(r); updateCss(); syncValues();
 			});
 		},
+		'media-bg-target': function () {
+			var target = backgroundTarget(S.el);
+			if (!target) { toast('Select a section or card first'); return; }
+			pickMedia(function (m) {
+				applyBackground(target, 'image', 'url("' + m.url.replace(/"/g, '') + '")');
+				setK('s:background-size', 'cover', true);
+				setK('s:background-position', 'center', true);
+			});
+		},
+		'clear-bg-target': function () {
+			var target = backgroundTarget(S.el);
+			if (!target) { toast('Select a section or card first'); return; }
+			if (S.multi.length < 2) select(target, true);
+			pushHistory('background-clear');
+			setK('s:background-image', '', true); setK('s:background-color', '', true);
+			toast('Background removed ✓', 'ok');
+		},
+		'button-layout': function (b) { setButtonLayout(b.dataset.id); },
+		'button-size': function (b) { setButtonSize(b.dataset.id); },
 		'clear-bg': function () { setK('s:background-image', ''); syncValues(); },
 		'clear-fx': function () { setK('r:fx', ''); renderPanel(); },
 		recipe: function (b) { applyRecipe(+b.dataset.i); },
@@ -1806,11 +2049,11 @@
 		else if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); ACTIONS.redo(); }
 		else if (mod && k === 'c' && S.el) { e.preventDefault(); ACTIONS.copy(); }
 		else if (mod && k === 'v' && S.el) { e.preventDefault(); ACTIONS.paste(); }
-		else if (e.altKey && e.key === 'ArrowUp' && S.el) { e.preventDefault(); quickAction('up'); }
+		else if (e.altKey && e.key === 'ArrowUp' && S.el) { e.preventDefault(); if (S.multi.length > 1) toast('Move one section at a time'); else quickAction('up'); }
 		else if (e.key === 'ArrowUp' && S.el && !mod) { e.preventDefault(); ACTIONS.parent(); }
 		else if ((e.key === 'Delete' || e.key === 'Backspace') && S.el) { e.preventDefault(); quickAction('del'); }
-		else if (mod && k === 'd' && S.el) { e.preventDefault(); quickAction('dup'); }
-		else if (e.altKey && e.key === 'ArrowDown' && S.el) { e.preventDefault(); quickAction('down'); }
+		else if (mod && k === 'd' && S.el) { e.preventDefault(); if (S.multi.length > 1) toast('Duplicate one section at a time'); else quickAction('dup'); }
+		else if (e.altKey && e.key === 'ArrowDown' && S.el) { e.preventDefault(); if (S.multi.length > 1) toast('Move one section at a time'); else quickAction('down'); }
 		else if (k === 'a' && !mod) ACTIONS.drawer();
 		else if (e.key === '?') showShortcuts();
 		else if (k === 'l' && !mod) ACTIONS.layout();
@@ -1947,6 +2190,7 @@
 	}
 
 	function deleteEl() {
+		if (S.multi.length > 1) return deleteSelected();
 		var el = S.el; if (!el) return;
 		var op = blockOf(el);
 		if (op && el.parentElement && el.parentElement.id === op.id) {
@@ -1966,9 +2210,40 @@
 		setK('hide:' + S.device, true); renderPanel();
 		toast('Hidden on ' + S.device + ' (theme parts are hidden, not deleted)', '', UNDO);
 	}
+	function deleteSelected() {
+		var selected = uniqueElements(S.multi).filter(function (el, i, list) {
+			return !list.some(function (other) { return other !== el && other.contains(el); });
+		});
+		if (!selected.length) return deselect();
+		if (selected.length === 1) { select(selected[0], true); return deleteEl(); }
+		pushHistory('delete-selected' + Date.now());
+		selected.forEach(function (el) {
+			if (!el.isConnected) return;
+			var op = blockOf(el), wrapper = el.parentElement;
+			if (op && wrapper && wrapper.id === op.id) {
+				var wasGlobal = S.global.ops.indexOf(op) > -1, prefix = '#' + op.id;
+				[S.page, S.global].forEach(function (data) {
+					data.ops = data.ops.filter(function (item) { return item !== op; });
+					data.rules = data.rules.filter(function (r) { return r.selector.indexOf(prefix) !== 0; });
+					data.connectors = data.connectors.filter(function (c) { return c.from.indexOf(prefix) !== 0 && c.to.indexOf(prefix) !== 0; });
+				});
+				if (wasGlobal) S.globalDirty = true;
+				wrapper.remove();
+			} else {
+				var r = ensureRuleFor(cssPath(el), friendly(el));
+				sSet(r, 'display', 'none', S.device); markDirty(r);
+			}
+		});
+		markDirty(); updateCss(); RT.setConnectors(allConns()); deselect();
+		toast('Selected items removed or hidden', '', UNDO);
+	}
 
 	function quickAction(q) {
 		if (!S.el) return;
+		if (q === 'clear-selection') return deselect();
+		if (q === 'del-selected') return deleteSelected();
+		if (q === 'style' && S.multi.length > 1) { S.tab = 'edit'; S.view = 'element'; renderPanel(); return; }
+		if (q === 'menu') { var menu = menuRootFor(S.el); if (menu) { select(menu, true); S.tab = 'edit'; renderPanel(); } return; }
 		var tabs = { style: S.el.tagName === 'IMG' ? 'edit' : (isTextish(S.el) && S.el.children.length < 3 ? 'text' : 'edit'), animate: 'animate', fx: 'fx', link: 'link', frame: 'edit', layout: 'layout' };
 		if (tabs[q]) { S.tab = tabs[q]; S.view = 'element'; renderPanel(); if (q === 'frame') { var fs = $('.ms-frame-tiles', UI.body); if (fs) fs.scrollIntoView({ block: 'center' }); } return; }
 		if (q === 'edit') return startInlineEdit(S.el);
@@ -2058,8 +2333,13 @@
 			var b = e.target.closest('[data-act]');
 			if (b && ACTIONS[b.dataset.act]) ACTIONS[b.dataset.act](b);
 		});
+		UI.drawer.addEventListener('keydown', function (e) {
+			var b = e.target.closest('.ms-bg-lib');
+			if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); libClick(b); }
+		});
 		UI.drawer.addEventListener('mousedown', libDown);
 		UI.drawer.addEventListener('change', function (e) {
+			if (e.target.hasAttribute('data-bg-custom')) { applyBackground(S.el, 'color', e.target.value); return; }
 			if (!e.target.hasAttribute('data-upload')) return;
 			var files = Array.prototype.slice.call(e.target.files || []);
 			files.reduce(function (p, f) { return p.then(function () { return uploadFile(f); }); }, Promise.resolve())
@@ -2068,7 +2348,7 @@
 		});
 	}
 	function renderDrawer() {
-		var dsi = $('[data-dsearch]'); if (dsi) { dsi.value = ''; dsi.placeholder = 'Search ' + ({ elements: 'elements', sections: 'sections', frames: 'frames', media: 'images' }[S.dtab] || '') + '…'; }
+		var dsi = $('[data-dsearch]'); if (dsi) { dsi.value = ''; dsi.placeholder = 'Search ' + ({ elements: 'elements', sections: 'sections', design: 'backgrounds and frames', media: 'images' }[S.dtab] || '') + '…'; }
 		$$('.ms-dtabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.dtab === S.dtab); });
 		var h = '';
 		if (S.dtab === 'elements') {
@@ -2077,8 +2357,13 @@
 		} else if (S.dtab === 'sections') {
 			h = '<p class="ms-hint">Ready-made, pre-animated sections. Drag between sections of your page.</p><div class="ms-libcol">' +
 				SECTIONS.map(function (x) { return '<div class="ms-lib ms-lib-wide" data-kind="sec" data-id="' + x.id + '"><b>' + esc(x.n) + '</b><small>' + (x.rules && x.rules.length ? '✨ animated' : 'section') + '</small></div>'; }).join('') + '</div>';
-		} else if (S.dtab === 'frames') {
-			h = '<p class="ms-hint">Canva-style frames: <b>drag a frame onto any image</b> to crop it into that shape, or drop it on the page to add a new framed image.</p><div class="ms-libgrid ms-framegrid">' +
+		} else if (S.dtab === 'design') {
+			h = '<p class="ms-hint">Select a section or card, then choose a background. You can also drag a color or gradient onto the page. For dark photos, change text color in Edit.</p>' +
+				'<div class="ms-sub">Colors</div><div class="ms-libgrid ms-bg-grid">' + BACKGROUND_COLORS.map(function (c) { return '<div class="ms-lib ms-bg-lib" role="button" tabindex="0" data-kind="bg-color" data-bg="' + c[1] + '" aria-label="' + c[0] + ' background"><i style="background:' + c[1] + '"></i>' + c[0] + '</div>'; }).join('') + '</div>' +
+				'<label class="ms-bg-custom">Choose any color <input type="color" value="#ffffff" data-bg-custom aria-label="Choose custom background color"></label>' +
+				'<div class="ms-sub">Gradients</div><div class="ms-libgrid ms-bg-grid">' + BACKGROUND_GRADIENTS.map(function (g) { return '<div class="ms-lib ms-bg-lib" role="button" tabindex="0" data-kind="bg-gradient" data-bg="' + esc(g[1]) + '" aria-label="' + esc(g[0]) + ' gradient background"><i style="background:' + esc(g[1]) + '"></i>' + esc(g[0]) + '</div>'; }).join('') + '</div>' +
+				'<div class="ms-btnrow"><button type="button" class="ms-btn ms-primary" data-act="media-bg-target">🖼 Choose background image</button><button type="button" class="ms-btn" data-act="clear-bg-target">Remove background</button></div>' +
+				'<p class="ms-hint">Frames</p><div class="ms-libgrid ms-framegrid">' +
 				Object.keys(FRAMES).map(function (k) { return '<div class="ms-lib" data-kind="frame" data-id="' + k + '"><img src="' + esc(PH) + '" alt="" style="' + esc(styleStr(FRAMES[k].css)) + '">' + esc(FRAMES[k].n) + '</div>'; }).join('') + '</div>';
 		} else {
 			h = (CFG.canUpload !== false ? '<label class="ms-btn ms-primary ms-wide">⬆ Upload images<input type="file" accept="image/*" multiple hidden data-upload></label>' : '') +
@@ -2126,6 +2411,62 @@
 		} else {
 			addBlock('<img class="ms-img-el" src="' + esc(m.url) + '" alt="' + esc(m.alt || '') + '">', sp || { el: mainContainer(), pos: 'append' }, [], 'Image');
 		}
+	}
+	function backgroundTarget(el) {
+		if (!el) return null;
+		return el.closest('section, .ms-section, .ms-card, header') || el;
+	}
+	function applyBackground(el, mode, value) {
+		var target = backgroundTarget(el);
+		if (!target || target === FD.body || target === FD.documentElement) { toast('Select a section or card first'); return; }
+		if (S.multi.length < 2) select(target, true);
+		pushHistory('background-preset');
+		if (mode === 'color') {
+			setK('s:background-color', value, true);
+			setK('s:background-image', '', true);
+		} else {
+			setK('s:background-color', '', true);
+			setK('s:background-image', value, true);
+		}
+		toast('Background applied ✓', 'ok');
+	}
+	function buttonGroupTarget(el) { return el && (el.matches('.ms-btn-wrap, .wp-block-buttons') ? el : el.closest('.ms-btn-wrap, .wp-block-buttons')); }
+	function buttonTarget(el) { return el && (el.matches('.ms-btn-el, .wp-block-button__link, .button, .btn, .elementor-button, button') ? el : el.closest('.ms-btn-el, .wp-block-button__link, .button, .btn, .elementor-button, button')); }
+	function menuRootFor(el) {
+		if (!el || !el.closest) return null;
+		var builder = el.closest('.ms-navbar');
+		if (builder) {
+			var links = builder.querySelector('.ms-navbar-links');
+			return links && (el === builder || links === el || links.contains(el)) ? links : null;
+		}
+		return el.closest('nav, .wp-block-navigation__container, .wp-block-navigation, [role="navigation"], .menu');
+	}
+	function setButtonLayout(direction) {
+		var target = buttonGroupTarget(S.el);
+		if (!target) { toast('Select a button group first'); return; }
+		select(target, true); pushHistory('button-layout');
+		setK('s:flex-direction', direction === 'stack' ? 'column' : 'row', true);
+		setK('s:flex-wrap', direction === 'stack' ? 'nowrap' : 'wrap', true);
+		setK('s:align-items', direction === 'stack' ? 'stretch' : 'center', true);
+		setK('s:gap', '12px', true);
+		toast(direction === 'stack' ? 'Buttons stacked ✓' : 'Buttons side by side ✓', 'ok');
+	}
+	function setButtonSize(size) {
+		var target = buttonTarget(S.el);
+		if (!target) { toast('Select a button first'); return; }
+		var values = {
+			small: { padding: '9px 16px', font: '14px' },
+			medium: { padding: '14px 28px', font: '16px' },
+			large: { padding: '18px 36px', font: '18px' },
+			full: { padding: '14px 28px', font: '16px', width: '100%' }
+		}[size];
+		if (!values) return;
+		select(target, true); pushHistory('button-size');
+		setK('s:padding', values.padding, true); setK('s:font-size', values.font, true);
+		setK('s:width', values.width || '', true);
+		setK('s:box-sizing', values.width ? 'border-box' : '', true);
+		setK('s:justify-content', values.width ? 'center' : '', true);
+		toast('Button size updated for ' + S.device + ' ✓', 'ok');
 	}
 	function bindFileDrop() {
 		function hasFiles(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') > -1; }
@@ -2186,6 +2527,8 @@
 		var kind = t.dataset.kind, id = t.dataset.id, def;
 		if (kind === 'el') { def = ELEMENTS.filter(function (x) { return x.id === id; })[0]; if (def) addBlock(def.html(), sp.pos === 'replace' ? { el: sp.el, pos: 'after' } : sp, def.rules, def.n); }
 		else if (kind === 'sec') { def = SECTIONS.filter(function (x) { return x.id === id; })[0]; if (def) addBlock(def.html(), sp.pos === 'replace' ? { el: sp.el, pos: 'after' } : sp, def.rules, def.n); }
+		else if (kind === 'bg-color') applyBackground(sp.el, 'color', t.dataset.bg);
+		else if (kind === 'bg-gradient') applyBackground(sp.el, 'gradient', t.dataset.bg);
 		else if (kind === 'frame') {
 			if (sp.pos === 'replace') { select(sp.el); setK('r:frame', id); renderPanel(); toast('Frame “' + FRAMES[id].n + '” applied ✓', 'ok'); }
 			else addBlock('<figure class="ms-frame" style="max-width:360px">' + img('') + '</figure>', sp, [{ s: ' img', frame: id }], 'Frame: ' + FRAMES[id].n);
@@ -2216,8 +2559,11 @@
 	/* ---------- Edit tab: context sections (menu, header, frame, icon, video, popup…) ---------- */
 	function editExtras(el) {
 		var h = '';
-		var isMenu = el.matches('nav, .menu, .wp-block-navigation, .wp-block-navigation__container, [role=navigation]') || (el.matches('ul, ol') && !!el.closest('nav, header, .menu, .site-header'));
+		var menuRoot = menuRootFor(el);
+		var isBuilderMenu = el.matches('.ms-navbar-links') && !!el.closest('.ms-navbar');
+		var isMenu = isBuilderMenu || (menuRoot === el && (el.matches('nav, .menu, .wp-block-navigation, .wp-block-navigation__container, [role=navigation]') || (el.matches('ul, ol') && !!el.closest('nav, header, .menu, .site-header'))));
 		var isHeader = el.matches('header, .site-header, #masthead, header.wp-block-template-part');
+		if (menuRoot && menuRoot !== el) h += sec('☰ Navigation menu', btn('select-menu-root', 'Edit the whole menu', 'ms-wide') + hint('Click a menu label to change its text or link. Use whole-menu controls for layout, colors and phone behavior.'));
 		if (isMenu) {
 			h += sec('☰ Menu style',
 				cTiles('r:menu.style', Object.keys(MENU_STYLES).map(function (k) { return [k, MENU_STYLES[k].n]; }), { cls: 'ms-chips' }) +
@@ -2225,9 +2571,10 @@
 				row('Font size', cRange('r:menu.size', 10, 30, 1, '', 'data-num')) + row('Gap', cRange('r:menu.gap', 0, 80, 1, '', 'data-num')) +
 				row('', cToggle('r:menu.upper', 'UPPERCASE links', true)) +
 				'<div class="ms-sub">Phone menu</div>' +
-				row('Style', cSelect('r:menu.mobile', [['drawer', 'Slide-in drawer'], ['fullscreen', 'Full screen overlay'], ['dropdown', 'Dropdown']], 'Theme default')) +
-				row('Background', cColor('r:menu.mobileBg')) +
-				hint('Motion Studio adds its own ☰ button on phones. If your theme shows one too, select it in mobile view and press Delete to hide it.'));
+				(isBuilderMenu ? hint('This menu already has a phone layout. Use the screen buttons above to adjust its size and spacing.') :
+					row('Style', cSelect('r:menu.mobile', [['drawer', 'Slide-in drawer'], ['fullscreen', 'Full screen overlay'], ['dropdown', 'Dropdown']], 'Theme default')) +
+					row('Background', cColor('r:menu.mobileBg')) +
+					hint('Motion Studio adds its own ☰ button on phones. If your theme shows one too, select it in mobile view and press Delete to hide it.')));
 		}
 		if (isHeader) {
 			h += sec('Header behaviour',
@@ -2235,6 +2582,44 @@
 				row('', cToggle('r:header.blur', 'Frosted glass on scroll', true)) + row('Glass color', cColor('r:header.blurColor')) +
 				row('', cToggle('r:header.transparent', 'Transparent until scrolled', true)) + row('', cToggle('r:header.hide', 'Hide on scroll down, show on scroll up', true)) +
 				(el.querySelector('nav, ul') ? btn('select-menu', '☰ Select the menu inside', 'ms-wide') : ''));
+		}
+		var group = buttonGroupTarget(el), singleButton = buttonTarget(el);
+		if (group) {
+			h += sec('Button arrangement', '<div class="ms-btnrow">' + btn('button-layout', '↔ Side by side', 'ms-primary', 'data-id="row"') + btn('button-layout', '↕ Up / down', '', 'data-id="stack"') + '</div>' + hint('Choose a screen size at the top, then set the arrangement for that screen.'));
+		}
+		if (singleButton) {
+			h += sec('Button size', '<div class="ms-recipes ms-button-sizes">' + [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large'], ['full', 'Full width']].map(function (x) { return '<button type="button" data-act="button-size" data-id="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' + hint('Choose a screen size at the top to set a different button size on desktop, tablet or phone.'));
+		}
+		if (el.matches('.ms-divider')) {
+			h += sec('— Divider', row('Color', cColor('s:color')) + row('Thickness', cText('s:height', '2px', 'data-len')) + row('Width', cText('s:max-width', '100%, 700px', 'data-len')) + row('Fade', cRange('s:opacity', 0, 1, 0.05)) + hint('Choose a screen size above to set a different divider width or thickness on desktop, tablet or phone.'));
+		}
+		var shop = el.matches('.ms-woo-shop') ? el : el.closest('.ms-woo-shop');
+		if (shop && shop !== el) h += sec('🛍 Product shop', btn('select-shop', 'Select the whole product shop', 'ms-wide'));
+		if (el.matches('.ms-woo-shop')) {
+			h += sec('🛍 Product shop',
+				row('Products to show', cSelect('r:shop.count', [[4, '4 products'], [8, '8 products'], [12, '12 products'], [16, '16 products'], [20, '20 products'], [24, '24 products']])) +
+				row('Default order', cSelect('r:shop.orderby', [['popularity', 'Popular'], ['rating', 'Top rated'], ['date', 'Newest'], ['price', 'Price: low to high'], ['price-desc', 'Price: high to low']])) +
+				row('', cToggle('r:shop.search', 'Show product search', true)) + row('Search field style', cSelect('r:shop.searchStyle', SHOP_SEARCH_STYLES)) +
+				row('Search products by', cSelect('r:shop.searchMode', [['name', 'Product name'], ['sku', 'Exact SKU']])) +
+				row('', cToggle('r:shop.categories', 'Show category filter', true)) + row('', cToggle('r:shop.subcategories', 'Show subcategory filter', true)) +
+				row('', cToggle('r:shop.categoryCards', 'Show clickable category cards', true)) + row('', cToggle('r:shop.priceFilter', 'Show price range filters', true)) +
+				row('', cToggle('r:shop.saleFilter', 'Show sale filter', true)) + row('', cToggle('r:shop.stockFilter', 'Show in-stock filter', true)) + row('', cToggle('r:shop.ratings', 'Show customer ratings', true)) +
+				(CFG.wooCommerce ? hint('Products, subcategories, prices and cart actions come from WooCommerce. Clicking a category filters this shop; product cards open their WooCommerce product pages.') : hint('Install and activate WooCommerce in Plugins. This shop page will then use your products, prices, categories and cart automatically.')));
+		}
+		var account = el.matches('.ms-woo-account') ? el : el.closest('.ms-woo-account');
+		if (account && account !== el) h += sec('👤 WooCommerce account page', btn('select-account', 'Select the whole account page', 'ms-wide'));
+		if (el.matches('.ms-woo-account')) {
+			h += sec('👤 WooCommerce account page',
+				row('', cToggle('r:account.orders', 'Show orders shortcut', true)) +
+				row('', cToggle('r:account.downloads', 'Show downloads shortcut', true)) +
+				row('', cToggle('r:account.addresses', 'Show addresses shortcut', true)) +
+				row('', cToggle('r:account.details', 'Show account details shortcut', true)) +
+				(CFG.wooCommerce ? hint('The main button opens your WooCommerce sign-in page. Registration follows WooCommerce → Settings → Accounts & Privacy. Shortcuts open the matching account areas; visitors are asked to sign in when needed.') : hint('Install and activate WooCommerce to connect these buttons to your store account.')));
+		}
+		var categories = el.matches('.ms-woo-categories') ? el : el.closest('.ms-woo-categories');
+		if (categories && categories !== el) h += sec('▦ Product categories', btn('select-categories', 'Select the whole category list', 'ms-wide'));
+		if (el.matches('.ms-woo-categories')) {
+			h += sec('▦ Category layout', row('Cards per row', cSelect('s:grid-template-columns', [['repeat(1,minmax(0,1fr))', '1 column'], ['repeat(2,minmax(0,1fr))', '2 columns'], ['repeat(3,minmax(0,1fr))', '3 columns'], ['repeat(4,minmax(0,1fr))', '4 columns']])) + row('Space between cards', cRange('s:gap', 8, 40, 2, 'px')) + hint('Choose a screen size above to set a different number of columns on desktop, tablet or phone. Click a category to filter a shop on this page, or open its WooCommerce category page when there is no shop here.'));
 		}
 		if (el.tagName === 'IMG' || el.tagName === 'VIDEO' || el.matches('.ms-video, .ms-card, .ms-shape, .ms-cta')) {
 			var src = el.tagName === 'IMG' ? (el.currentSrc || el.src) : PH;
@@ -2251,11 +2636,11 @@
 		if (el.matches('.ms-countdown')) h += sec('⏱ Countdown', row('Ends at', '<input type="datetime-local" data-k="r:countdown.date" data-lazy>') + hint('Uses the visitor’s local time.'));
 		var inlineOnly = !el.querySelector('*:not(br):not(span):not(strong):not(em):not(b):not(i):not(u):not(mark):not(small)');
 		if (inlineOnly && el.textContent.trim() && !/^(IMG|INPUT|SELECT|TEXTAREA|SVG)$/i.test(el.tagName) && !el.closest('.ms-search')) {
-			h += sec('✨ AI writer (Gemini)', CFG.aiReady ?
+			h += sec('✨ AI writer', CFG.aiReady ?
 				'<textarea data-ai="prompt" rows="3" placeholder="e.g. Friendly headline for a bakery, or: translate to Malayalam" style="width:100%;box-sizing:border-box"></textarea>' +
 				row('Task', '<select data-ai="mode"><option value="rewrite">Rewrite this text</option><option value="write">Write new text</option><option value="shorter">Make shorter</option><option value="longer">Make longer</option><option value="fix">Fix spelling &amp; grammar</option><option value="translate">Translate (say which language above)</option></select>') +
 				btn('ai-run', '✨ Generate and apply', 'ms-primary ms-wide') + hint('Replaces this element’s text. Use Undo (Ctrl+Z) if you don’t like it.') :
-				hint('Add your Gemini API key in <b>Motion Studio → Settings</b> in the WordPress dashboard to turn this on.'));
+				hint('Configure an AI provider in <b>Motion Studio → Settings</b> in the WordPress dashboard to turn this on.'));
 		}
 		var sBar = el.closest('.ms-search');
 		if (sBar && sBar !== el) h += sec('🔎 Search bar', btn('select-search', 'Select the whole search bar', 'ms-wide'));
@@ -2400,6 +2785,7 @@
 			[S.page, S.global].forEach(function (d) { d.connectors = d.connectors.filter(function (c) { return c.id !== b.dataset.id; }); });
 			S.globalDirty = true; markDirty(); RT.setConnectors(allConns()); renderPanel();
 		},
+		'select-menu-root': function () { var m = menuRootFor(S.el); if (m) select(m, true); },
 		'select-menu': function () { var m = S.el && S.el.querySelector('nav ul, .menu, ul, nav'); if (m) select(m, true); },
 		'select-popup': function () { var p = S.el && S.el.closest('.ms-popup'); if (p) select(p, true); },
 		'media-lib': function () { pickMedia(function (m) { placeMedia({ url: m.url, alt: m.alt }, S.el && S.el.tagName === 'IMG' ? { el: S.el, pos: 'replace' } : (S.el ? { el: S.el, pos: 'after' } : null)); }); }
@@ -2410,7 +2796,7 @@
 		var pr = $('[data-ai=prompt]', UI.body), md = $('[data-ai=mode]', UI.body);
 		if (!pr || !md) return;
 		var btnEl = $('[data-act=ai-run]', UI.body); if (btnEl) btnEl.disabled = true;
-		toast('Asking Gemini…');
+		toast(CFG.aiProvider === 'gemini' ? 'Asking Gemini…' : 'Asking your AI model…');
 		fetch(CFG.rest + 'ai', {
 			method: 'POST', credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': CFG.nonce },
@@ -2422,6 +2808,42 @@
 			setContent('html', esc(j.text).replace(/\n/g, '<br>'));
 			renderPanel();
 			toast('Text updated ✨', 'ok', UNDO);
+		}).catch(function (e) { toast('AI: ' + e.message, 'err'); })
+			.finally(function () { if (btnEl) btnEl.disabled = false; });
+	}
+	function runAiSection() {
+		var promptEl = $('[data-ai-section=prompt]', UI.body), btnEl = $('[data-act=ai-section-run]', UI.body);
+		if (!promptEl || !btnEl) return;
+		var prompt = promptEl.value.trim();
+		if (!prompt) { toast('Describe the section you want to add.', 'err'); promptEl.focus(); return; }
+		var selected = S.el;
+		var contextNode = selected && selected.closest('section, article, .wp-block-group, .elementor-section, .elementor-widget');
+		var pageContext = contextNode ? String(contextNode.innerText || contextNode.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 1200) : '';
+		var chrome = selected && selected.closest('header, footer, nav, [role=navigation]');
+		var target = selected && !chrome ? (selected.closest('main, article, .entry-content, .site-main, #content, .wp-site-blocks, section, .wp-block-group, .elementor-section') || mainContainer()) : mainContainer();
+		if (!target || target === FD.body || target === FD.documentElement) target = mainContainer();
+		var isContentRoot = target === FD.body || target === FD.documentElement || target.matches('main, article, .entry-content, .site-main, #content, .wp-site-blocks');
+		var spot = { el: target, pos: isContentRoot ? 'append' : 'after' };
+		btnEl.disabled = true;
+		toast('Building your section…');
+		fetch(CFG.rest + 'ai', {
+			method: 'POST', credentials: 'same-origin',
+			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': CFG.nonce },
+			body: JSON.stringify({ mode: 'section', prompt: prompt, text: pageContext })
+		}).then(function (res) {
+			return res.json().then(function (j) { if (!res.ok) throw new Error(j && j.message || res.statusText); return j; });
+		}).then(function (j) {
+			if (S.el !== selected) { toast('Selection changed – section not added', 'err'); return; }
+			var d = j && j.section;
+			if (!d || !d.heading) throw new Error('The AI did not return a section. Try a clearer prompt.');
+			var html = '<section class="ms-section ms-center ms-ai-section"><div>' +
+				(d.eyebrow ? '<span class="ms-kicker">' + esc(d.eyebrow) + '</span>' : '') +
+				'<h2>' + esc(d.heading) + '</h2>' +
+				(d.body ? '<p class="ms-lead">' + esc(d.body) + '</p>' : '') +
+				(d.points && d.points.length ? '<ul class="ms-list">' + d.points.map(function (point) { return '<li>' + esc(point) + '</li>'; }).join('') + '</ul>' : '') +
+				(d.button ? '<div class="ms-btn-wrap"><a class="ms-btn-el" href="#">' + esc(d.button) + '</a></div>' : '') +
+				'</div></section>';
+			addBlock(html, spot, [], 'AI section');
 		}).catch(function (e) { toast('AI: ' + e.message, 'err'); })
 			.finally(function () { if (btnEl) btnEl.disabled = false; });
 	}
@@ -2464,8 +2886,14 @@
 		updateCss(); renderPanel(); toast(msg, 'ok');
 	}
 	Object.assign(ACTIONS, {
+		assistant: function () { S.assistant = true; renderPanel(); setTimeout(function () { var inp = $('[data-chat-input]', UI.body); if (inp) inp.focus(); }, 0); },
+		'assistant-close': function () { S.assistant = false; renderPanel(); },
 		'ai-run': runAi,
+		'ai-section-run': runAiSection,
 		'select-search': function () { var b = S.el && S.el.closest('.ms-search'); if (b) select(b, true); },
+		'select-shop': function () { var b = S.el && S.el.closest('.ms-woo-shop'); if (b) select(b, true); },
+		'select-account': function () { var b = S.el && S.el.closest('.ms-woo-account'); if (b) select(b, true); },
+		'select-categories': function () { var b = S.el && S.el.closest('.ms-woo-categories'); if (b) select(b, true); },
 		'select-logo': function () { var b = S.el && S.el.closest('.ms-logo-el'); if (b) select(b, true); },
 		'logo-pick': function () {
 			var img = S.el && S.el.querySelector('img'); if (!img) return;
@@ -2566,8 +2994,8 @@
 	/* ---------- welcome guide ---------- */
 	var WELCOME = [
 		['👋', 'Welcome to Motion Studio', 'Design your WordPress site visually – no code. Here’s a 20-second tour.'],
-		['👆', 'Click anything to edit it', 'Click any part of your page. A small toolbar appears next to it and the panel on the right shows its options. <b>Double-click text</b> to type over it.'],
-		['＋', 'Drag new things in', 'Press <b>+ Add</b> to drag elements, ready-made sections, frames and images onto the page. Drag the <b>⠿</b> handle to rearrange anything.'],
+		['👆', 'Click anything to edit it', 'Click any part of your page. A small toolbar appears next to it and the panel on the right shows its options. <b>Double-click text</b> to type over it. Hold <b>Ctrl/Cmd</b> to add sections or columns, or <b>Shift</b> to select a range.'],
+		['＋', 'Drag new things in', 'Use <b>+ Add</b> for text, buttons, split sections, navigation bars, slideshows and images. Open <b>Design</b> for background colors, gradients and photos. Drag the <b>⠿</b> handle to rearrange anything.'],
 		['✨', 'Make it move', 'Use <b>Animate</b>, <b>Effects</b> and <b>Text</b> to bring it alive – or let <b>✨ Auto-animate</b> do the whole page. Use the device icons at the top for tablet & phone.'],
 		['💾', 'Save when you’re happy', 'Press <b>Save</b> (Ctrl+S). Your work is also kept as a draft in this browser, just in case. You can reopen this guide from the <b>⋯</b> menu.']
 	];
@@ -2598,7 +3026,7 @@
 	}
 
 	function showShortcuts() {
-		var rows = [['Click', 'Select an element'], ['Double-click', 'Edit text / replace image'], ['Ctrl + S', 'Save'], ['Ctrl + Z / Ctrl + Y', 'Undo / redo'],
+		var rows = [['Click', 'Select an element'], ['Ctrl/Cmd-click', 'Add or remove a section or column'], ['Shift-click', 'Select a section or column range'], ['Double-click', 'Edit text / replace image'], ['Ctrl + S', 'Save'], ['Ctrl + Z / Ctrl + Y', 'Undo / redo'],
 			['Ctrl + K', 'Search everything'], ['A', 'Open / close the Add panel'], ['Esc', 'Deselect, cancel, finish typing'], ['↑', 'Select the parent element'],
 			['Alt + ↑ / Alt + ↓', 'Move element up / down'], ['Ctrl + D', 'Duplicate'], ['Delete', 'Delete added block / hide element'], ['Ctrl + C / Ctrl + V', 'Copy / paste style'],
 			['L', 'Drag & resize mode'], ['P', 'Preview mode'], ['?', 'This list']];

@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       Motion Studio
  * Plugin URI:        https://example.com/motion-studio
- * Description:       Canva-style visual builder for any theme: drag & drop elements, ready sections, image frames, links & connector lines, menu styles, site themes, plus in/out animations, FX, text styles and drag/resize layout – per device.
- * Version:           1.3.0
+ * Description:       Visual page builder with AI prompt-driven sections, copywriting, animations, effects, themes and responsive layout tools.
+ * Version:           1.9.11
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Fahiz
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MS_VERSION', '1.3.0' );
+define( 'MS_VERSION', '1.9.11' );
 define( 'MS_FILE', __FILE__ );
 define( 'MS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MS_URL', plugin_dir_url( __FILE__ ) );
@@ -27,11 +27,13 @@ require_once MS_DIR . 'includes/class-ms-rest.php';
 require_once MS_DIR . 'includes/class-ms-frontend.php';
 require_once MS_DIR . 'includes/class-ms-editor.php';
 require_once MS_DIR . 'includes/class-ms-admin.php';
+require_once MS_DIR . 'includes/class-ms-site-kits.php';
 
 MS_Rest::init();
 MS_Frontend::init();
 MS_Editor::init();
 MS_Admin::init();
+MS_Site_Kits::init();
 
 register_activation_hook( __FILE__, function () {
 	if ( false === get_option( 'ms_settings' ) ) {

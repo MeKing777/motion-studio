@@ -20,12 +20,66 @@ class MS_Store {
 			'offset'  => 0.15,
 			'strict_html' => 0, // 1 = always filter saved HTML, even for users who have unfiltered_html.
 			'delete_data' => 0, // 1 = remove all Motion Studio data when the plugin is deleted.
-			'gemini_key'   => '', // Google Gemini API key (server-side only, never sent to the browser).
-			'gemini_model' => 'gemini-2.5-flash',
+			'gemini_key'   => '', // Google Gemini key (kept for compatibility with earlier versions).
+			'gemini_model' => 'gemini-3.5-flash-lite', // Current Google Gemini model default.
+			'ai_provider'  => 'gemini',
+			'ai_preset'    => 'gemini',
+			'ai_base_url'  => 'http://127.0.0.1:11434/v1',
+			'compatible_model' => 'llama3.2:3b',
+			'compatible_key' => '', // OpenAI-compatible API key; server-side only.
 		);
 	}
 
-	/** Gemini key: wp-config constant wins over the saved option. */
+	public static function ai_provider() {
+		$s = self::settings();
+		return in_array( $s['ai_provider'], array( 'gemini', 'openai' ), true ) ? $s['ai_provider'] : 'gemini';
+	}
+
+	/** Friendly setup choice; compatible presets share the OpenAI-compatible transport. */
+	public static function ai_preset() {
+		$s = self::settings();
+		$preset = isset( $s['ai_preset'] ) ? sanitize_key( $s['ai_preset'] ) : '';
+		if ( in_array( $preset, array( 'gemini', 'openrouter', 'ollama', 'custom' ), true ) ) {
+			return $preset;
+		}
+		return 'openai' === self::ai_provider() ? 'custom' : 'gemini';
+	}
+
+	/** API keys remain on the server; constants take precedence over saved settings. */
+	public static function ai_key() {
+		if ( defined( 'MS_AI_API_KEY' ) && MS_AI_API_KEY ) {
+			return (string) MS_AI_API_KEY;
+		}
+		if ( 'gemini' === self::ai_provider() && defined( 'MS_GEMINI_KEY' ) && MS_GEMINI_KEY ) {
+			return (string) MS_GEMINI_KEY;
+		}
+		$s = self::settings();
+		return 'gemini' === self::ai_provider() ? (string) $s['gemini_key'] : (string) $s['compatible_key'];
+	}
+
+	public static function ai_base_url() {
+		$s   = self::settings();
+		$url = esc_url_raw( (string) $s['ai_base_url'], array( 'http', 'https' ) );
+		$p   = $url ? wp_parse_url( $url ) : false;
+		if ( ! $p || empty( $p['host'] ) || ! in_array( isset( $p['scheme'] ) ? strtolower( $p['scheme'] ) : '', array( 'http', 'https' ), true ) || isset( $p['user'] ) || isset( $p['pass'] ) || isset( $p['query'] ) || isset( $p['fragment'] ) ) {
+			return '';
+		}
+		return untrailingslashit( $url );
+	}
+
+	public static function ai_model() {
+		$s = self::settings();
+		return 'gemini' === self::ai_provider() ? (string) $s['gemini_model'] : (string) $s['compatible_model'];
+	}
+
+	public static function ai_ready() {
+		if ( 'gemini' === self::ai_provider() ) {
+			return '' !== self::ai_key();
+		}
+		return '' !== self::ai_base_url() && '' !== self::ai_model();
+	}
+
+	/** Legacy accessor kept for integrations using the earlier Gemini-only version. */
 	public static function gemini_key() {
 		if ( defined( 'MS_GEMINI_KEY' ) && MS_GEMINI_KEY ) {
 			return (string) MS_GEMINI_KEY;
@@ -35,7 +89,19 @@ class MS_Store {
 	}
 
 	public static function settings() {
-		return wp_parse_args( (array) get_option( 'ms_settings', array() ), self::default_settings() );
+		$stored   = (array) get_option( 'ms_settings', array() );
+		$settings = wp_parse_args( $stored, self::default_settings() );
+		// Preserve the meaning of existing installations that predate provider presets.
+		if ( ! isset( $stored['ai_preset'] ) ) {
+			$settings['ai_preset'] = isset( $stored['ai_provider'] ) && 'openai' === $stored['ai_provider'] ? 'custom' : 'gemini';
+		}
+		// Move existing installs off the retired 2.5 default without overriding custom model choices.
+		if ( 'gemini-2.5-flash' === $settings['gemini_model'] ) {
+			$settings['gemini_model'] = 'gemini-3.5-flash-lite';
+			$stored['gemini_model']   = 'gemini-3.5-flash-lite';
+			update_option( 'ms_settings', $stored );
+		}
+		return $settings;
 	}
 
 	public static function empty_data() {
@@ -64,7 +130,7 @@ class MS_Store {
 			'rules'   => count( $data['rules'] ) + count( $data['ops'] ),
 			'updated' => time(),
 		);
-		if ( empty( $data['rules'] ) && empty( $data['ops'] ) && empty( $data['connectors'] ) && '' === trim( (string) $data['css'] ) ) {
+		if ( ! self::has_data( $data ) && ! self::revisions( $key ) ) {
 			unset( $index[ $key ] );
 		}
 		update_option( 'ms_index', $index, false );
@@ -76,12 +142,16 @@ class MS_Store {
 	}
 
 	private static function push_revision( $option, $previous ) {
-		if ( empty( $previous['rules'] ) ) {
+		if ( ! self::has_data( $previous ) ) {
 			return;
 		}
 		$revs = (array) get_option( $option, array() );
 		array_unshift( $revs, array( 'time' => time(), 'data' => $previous ) );
 		update_option( $option, array_slice( $revs, 0, self::MAX_REVISIONS ), false );
+	}
+
+	private static function has_data( $data ) {
+		return ! empty( $data['rules'] ) || ! empty( $data['ops'] ) || ! empty( $data['connectors'] ) || '' !== trim( (string) ( isset( $data['css'] ) ? $data['css'] : '' ) ) || ! empty( $data['fonts'] ) || ! empty( $data['theme'] ) || ! empty( $data['site'] );
 	}
 
 	public static function revisions( $key ) {
@@ -109,7 +179,9 @@ class MS_Store {
 			self::save_global( self::empty_data() );
 			return;
 		}
-		self::save_page( $key, self::empty_data() );
+		$index = (array) get_option( 'ms_index', array() );
+		$meta  = isset( $index[ $key ] ) ? $index[ $key ] : array();
+		self::save_page( $key, self::empty_data(), $meta );
 	}
 
 	/* ------------------------------------------------------------------
@@ -265,7 +337,7 @@ class MS_Store {
 			);
 		}
 		// Everything else is plain scalar config: strip tags recursively.
-		$extra       = array( 'link', 'menu', 'header', 'frame', 'icon', 'popup', 'countdown', 'video', 'search', 'logo' );
+		$extra       = array( 'link', 'menu', 'header', 'frame', 'icon', 'popup', 'countdown', 'video', 'search', 'logo', 'shop', 'account' );
 		$link_target = isset( $rule['link']['target'] ) && is_string( $rule['link']['target'] ) ? self::clean_selector( $rule['link']['target'] ) : null;
 		foreach ( array_merge( array( 'style', 'text', 'anim', 'loop', 'fx', 'label', 'scope', 'id' ), $extra ) as $k ) {
 			if ( isset( $rule[ $k ] ) ) {
