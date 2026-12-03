@@ -3,7 +3,7 @@
  * Plugin Name:       Motion Studio
  * Plugin URI:        https://example.com/motion-studio
  * Description:       Visual page builder with AI prompt-driven sections, copywriting, animations, effects, themes and responsive layout tools.
- * Version:           1.9.11
+ * Version:           1.9.12
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Fahiz
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MS_VERSION', '1.9.11' );
+define( 'MS_VERSION', '1.9.12' );
 define( 'MS_FILE', __FILE__ );
 define( 'MS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MS_URL', plugin_dir_url( __FILE__ ) );

@@ -1538,10 +1538,21 @@
 			'</div>' + aiSectionUI() + '<div class="ms-tipbox"><b>Tip:</b> double-click any text on the page to type over it. Drag images from your computer straight onto pictures to replace them.</div></div>' +
 			sec('Changes on this page (' + rules.length + (blocks ? ' · ' + blocks + ' added blocks' : '') + ')', '<div class="ms-rules">' + list + '</div>', rules.length > 0);
 	}
+	var AI_SECTION_PROMPTS = {
+		intro: 'Introduce [business] to [audience] in a [tone] tone. Use only these facts: [facts].',
+		about: 'Explain who [business] helps and what it does. Tone: [tone]. Use only these facts: [facts].',
+		benefits: 'Describe [product/service] for [audience] and list 3 benefits based only on: [facts].',
+		product: 'Describe [product] for [audience]. Highlight [main feature] and use only these facts: [facts].',
+		hero: 'Write a short hero for [business/product] aimed at [audience]. Tone: [tone]. Button: [button text]. Facts: [facts].',
+		cta: 'Encourage [audience] to [action] with a short headline, one sentence and a [button text] button. Facts: [facts].'
+	};
 	function aiSectionUI() {
-		var body = '<textarea data-ai-section="prompt" rows="4" placeholder="Describe the topic, audience, tone and key facts. Example: A friendly intro for first-time visitors explaining our bike repair service; include 3 benefits and a booking button." style="width:100%;box-sizing:border-box"></textarea>';
+		var prompts = [['intro', 'Intro'], ['about', 'About us'], ['benefits', 'Benefits'], ['product', 'Product'], ['hero', 'Hero + button'], ['cta', 'Call to action']];
+		var body = '<textarea data-ai-section="prompt" rows="4" placeholder="Choose a prompt below, then replace the bracketed details." style="width:100%;box-sizing:border-box"></textarea>' +
+			'<div class="ms-ai-prompts">' + prompts.map(function (p) { return '<button type="button" data-act="ai-prompt" data-id="' + p[0] + '">' + esc(p[1]) + '</button>'; }).join('') + '</div>' +
+			hint('Choose a prompt, then replace its [bracketed details] before building.');
 		if (CFG.aiReady) {
-			body += btn('ai-section-run', '✨ Build and add section', 'ms-primary ms-wide') + hint('Be specific about the subject and details. The builder uses nearby page text for context and avoids making up business facts. Adds the section after the selected area; undo with Ctrl+Z.');
+			body += btn('ai-section-run', '✨ Build and add section', 'ms-primary ms-wide') + hint('The builder uses nearby page text for context and follows your chosen topic. Adds the section after the selected area; undo with Ctrl+Z.');
 		} else {
 			body += btn('dashboard', 'Set up an AI provider', 'ms-wide') + hint('Choose Gemini, OpenRouter free models, local Ollama, or a custom compatible service in <b>Motion Studio → Settings</b>.');
 		}
@@ -2816,6 +2827,7 @@
 		if (!promptEl || !btnEl) return;
 		var prompt = promptEl.value.trim();
 		if (!prompt) { toast('Describe the section you want to add.', 'err'); promptEl.focus(); return; }
+		if (/\[[^\]]+\]/.test(prompt)) { toast('Replace the bracketed details first.', 'err'); promptEl.focus(); return; }
 		var selected = S.el;
 		var contextNode = selected && selected.closest('section, article, .wp-block-group, .elementor-section, .elementor-widget');
 		var pageContext = contextNode ? String(contextNode.innerText || contextNode.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 1200) : '';
@@ -2890,6 +2902,13 @@
 		'assistant-close': function () { S.assistant = false; renderPanel(); },
 		'ai-run': runAi,
 		'ai-section-run': runAiSection,
+		'ai-prompt': function (button) {
+			var promptEl = $('[data-ai-section=prompt]', UI.body), value = AI_SECTION_PROMPTS[button.dataset.id];
+			if (!promptEl || !value) return;
+			promptEl.value = value; promptEl.focus();
+			var start = value.indexOf('['), end = value.indexOf(']', start);
+			if (start > -1 && end > start) promptEl.setSelectionRange(start, end + 1);
+		},
 		'select-search': function () { var b = S.el && S.el.closest('.ms-search'); if (b) select(b, true); },
 		'select-shop': function () { var b = S.el && S.el.closest('.ms-woo-shop'); if (b) select(b, true); },
 		'select-account': function () { var b = S.el && S.el.closest('.ms-woo-account'); if (b) select(b, true); },

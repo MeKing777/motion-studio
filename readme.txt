@@ -4,7 +4,7 @@ Tags: animation, visual editor, effects, text styles, page builder
 Requires at least: 5.8
 Tested up to: 6.6
 Requires PHP: 7.4
-Stable tag: 1.9.11
+Stable tag: 1.9.12
 License: GPLv2 or later
 
 Front-end visual editor for ANY theme: click an element to edit content, add in/out animations, FX, text styles and drag/resize the layout – per device.
@@ -38,7 +38,7 @@ Open any page in Motion Studio, click an element (hero, heading, text, image, bu
 * **Site themes** – 14 one-click themes (Minimal, Startup, Dark Neon, Corporate, Pastel, Luxury Gold, Nature, Sunset, Ocean, Retro 80s, Cyberpunk, Brutalist, Monochrome, Coffee) with editable colors, fonts and button radius; works with block themes too.
 * **Site extras** – reading progress bar, back-to-top button, smooth scrolling, page fade-in, custom cursor, selection & scrollbar colors.
 * **Hover state** – edit how any element looks on mouse-over.
-* **AI prompt builder** – describe a new section in plain language and add it to the current page. The builder uses nearby page copy as context, follows the requested topic, avoids inventing business facts, and creates a responsive heading, copy, optional benefit list and button.
+* **AI prompt builder** – choose a short prompt for an intro, about, benefits, product, hero or call to action, fill in the bracketed details and add the section to the current page. The builder uses nearby page copy as context, follows the requested topic and avoids inventing business facts.
 * **AI writer** – write, rewrite, shorten, expand, fix or translate selected copy with Gemini, OpenRouter's free model router, local Ollama, or a custom OpenAI-compatible API.
 * **Current Gemini setup** – new installs use Gemini 3.5 Flash-Lite with Google's Interactions API; saved Gemini 2.5 Flash defaults are upgraded automatically.
 
@@ -71,6 +71,10 @@ Ctrl+K search everything · ? shortcuts list · Ctrl+S save · Ctrl+Z / Ctrl+Y u
 * Requires the user capability `edit_theme_options` (Administrators).
 
 == Changelog ==
+
+= 1.9.12 =
+* New: Short AI section prompt buttons for intros, about sections, benefits, products, hero sections and calls to action.
+* Improved: Prompt buttons place the cursor on a bracketed detail and ask the user to replace unfinished details before generating.
 
 = 1.9.7 =
 * Added guided AI service presets for Gemini, OpenRouter's free model router, local Ollama and custom OpenAI-compatible APIs.
